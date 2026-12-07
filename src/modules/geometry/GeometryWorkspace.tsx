@@ -9,6 +9,7 @@ import { niceStep, pan, toMathX, toMathY, toScreenX, toScreenY, zoomAt, type Vie
 import { bool, isObj, num, str, useDocument } from "../../shell/documents";
 import { inkColor, withStyle } from "../../shell/exportStyles";
 import { TopbarActions } from "../../shell/TopbarActions";
+import { useSceneHandler } from "../lesson/scene";
 import { theme } from "../../theme/tokens";
 import { describe } from "./describe";
 import { drawGeometry, type Preview } from "./draw";
@@ -487,6 +488,14 @@ export function GeometryWorkspace() {
     setTool("move"); setSelected(null); setExamplesOpen(false);
     animateTo(HOME);
   };
+
+  // Modo aula: mostra a construção pedida pelo roteiro
+  useSceneHandler("geometry", (s) => {
+    commit(s.build());
+    setTool("move"); setSelected(null); setExamplesOpen(false);
+    setOpts((o) => ({ ...o, measures: !!s.measures }));
+    animateTo(s.view ?? HOME);
+  });
 
   // ---------- Interface ----------
   const toolInfo = toolById(tool);

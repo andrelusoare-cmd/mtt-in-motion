@@ -12,6 +12,7 @@ import { toMathX, toMathY, zoomAt, type Viewport } from "../../plot/viewport";
 import { bool, isObj, num, oneOf, str, useDocument } from "../../shell/documents";
 import { inkColor, withStyle } from "../../shell/exportStyles";
 import { TopbarActions } from "../../shell/TopbarActions";
+import { useSceneHandler } from "../lesson/scene";
 import { drawLegend, drawPointLabels } from "./legend";
 
 let nextId = 1;
@@ -203,6 +204,20 @@ export function FunctionsWorkspace() {
     setExamplesOpen(false);
     animateTo(HOME);
   };
+
+  // Modo aula: mostra as expressões e parâmetros pedidos pelo roteiro
+  useSceneHandler("functions", (s) => {
+    const xs = s.expressions.map((l, i) => newExpr(l, i));
+    const ps: Record<string, Param> = {};
+    for (const [name, v] of Object.entries(s.params ?? {})) {
+      ps[name] = { ...newParam(name), ...(typeof v === "number" ? { value: v } : v) };
+    }
+    setExpressions(xs);
+    setParams(ps);
+    setSelectedId(xs[0]?.id ?? null);
+    setExamplesOpen(false);
+    animateTo(s.view ?? HOME);
+  });
 
   const activeParams = usedParams.map((n) => params[n]).filter(Boolean);
 

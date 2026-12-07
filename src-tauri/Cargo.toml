@@ -1,8 +1,8 @@
 [package]
 name = "mtt-in-motion"
 version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
+description = "MTT in Motion: software educacional de funções, geometria e sólidos"
+authors = ["MTT in Motion"]
 edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

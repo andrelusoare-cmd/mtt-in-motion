@@ -5,13 +5,15 @@ import {
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { MathTex } from "../../components/MathTex";
 import { formatNumber } from "../../plot/renderer";
+import { bool, isObj, num, oneOf, useDocument } from "../../shell/documents";
+import { styleBackground } from "../../shell/exportStyles";
 import { ModuleActive, TopbarActions } from "../../shell/TopbarActions";
 import {
   buildModel, defaultValues, eulerCounts, fullName, measures, SOLIDS, solidInfo, type ParamDef, type SolidKind,
   type SolidModel,
 } from "./catalog";
 import type { Section } from "./geometry";
-import { SolidScene, type Projection, type SectionConfig, type ViewMode, type ViewPreset } from "./SolidScene";
+import { SolidScene, type Projection, type SavedCamera, type SectionConfig, type ViewMode, type ViewPreset } from "./SolidScene";
 import { SOLID_COLORS } from "./theme";
 import "./solids.css";
 
@@ -157,6 +159,68 @@ export function SolidsWorkspace() {
 
   const setParam = (key: string, value: number) =>
     setValues((all) => ({ ...all, [kind]: { ...all[kind], [key]: value } }));
+
+  // ---------- Salvar / abrir / exportar ----------
+  const pendingCamera = useRef<SavedCamera | null>(null);
+  const [cameraTick, setCameraTick] = useState(0);
+  // Declarado depois dos efeitos do modelo e do modo: a câmera salva vence o enquadramento automático
+  useEffect(() => {
+    const c = pendingCamera.current, sc = sceneRef.current;
+    if (!c || !sc) return;
+    pendingCamera.current = null;
+    sc.setCamera(c);
+  }, [cameraTick]);
+
+  useDocument("solids", {
+    suggestedName: () => `solido-${kind}`,
+    serialize: () => ({
+      kind, values, color, mode, netT, cutOn, cut, showGrid, showAxes,
+      camera: sceneRef.current?.getCamera() ?? null,
+    }),
+    load: (data) => {
+      if (!isObj(data)) throw new Error("O arquivo de sólidos está incompleto.");
+      const k = oneOf(data.kind, SOLIDS.map((x) => x.kind), "cubo");
+      const saved = isObj(data.values) ? data.values : {};
+      const vals = Object.fromEntries(SOLIDS.map((sol) => {
+        const own = isObj(saved[sol.kind]) ? (saved[sol.kind] as Record<string, unknown>) : {};
+        const base = defaultValues(sol.kind);
+        for (const p of sol.params) {
+          let x = Math.min(p.max, Math.max(p.min, num(own[p.key], base[p.key])));
+          if (p.integer) x = Math.round(x);
+          base[p.key] = x;
+        }
+        return [sol.kind, base];
+      })) as Record<SolidKind, Record<string, number>>;
+      const m = oneOf(data.mode, MODES.map((x) => x.id), "solido");
+      const c = isObj(data.cut) ? data.cut : {};
+      setKind(k);
+      setValues(vals);
+      setColor(oneOf(data.color, SOLID_COLORS, SOLID_COLORS[0]));
+      setMode(k === "esfera" && m === "planificacao" ? "solido" : m);
+      setNetPlaying(false);
+      setNetT(Math.min(1, Math.max(0, num(data.netT, 0))));
+      setCutOn(bool(data.cutOn, false));
+      setCut({
+        tilt: Math.min(90, Math.max(0, num(c.tilt, 0))),
+        position: Math.min(1, Math.max(0, num(c.position, 0.5))),
+        showRemoved: bool(c.showRemoved, true),
+      });
+      setShowGrid(bool(data.showGrid, true));
+      setShowAxes(bool(data.showAxes, false));
+      setAutoRotate(false);
+      setView(null);
+      const cam = isObj(data.camera) ? data.camera : null;
+      const vec = (v: unknown) => Array.isArray(v) && v.length === 3 && v.every((x) => Number.isFinite(x)) ? (v as number[]) : null;
+      if (cam && vec(cam.position) && vec(cam.target)) {
+        const projection = oneOf(cam.projection, ["perspectiva", "ortografica"] as const, "perspectiva");
+        pendingCamera.current = { projection, position: vec(cam.position)!, target: vec(cam.target)!, zoom: Math.max(1e-3, num(cam.zoom, 1)) };
+        setProjection(projection);
+        setCameraTick((t) => t + 1);
+      }
+    },
+    imageSize: () => ({ width: hostRef.current?.clientWidth ?? 1, height: hostRef.current?.clientHeight ?? 1 }),
+    renderCanvas: (o) => sceneRef.current!.snapshot({ scale: o.scale, ink: o.style, background: styleBackground(o.style) }),
+  });
 
   const euler = eulerCounts(model);
   const ms = measures(kind, v);

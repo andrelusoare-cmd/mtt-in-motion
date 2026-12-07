@@ -1,13 +1,13 @@
 import "@fontsource-variable/inter";
 import { Box, LineChart, Shapes } from "lucide-react";
-import { useState, type ComponentType } from "react";
+import { useState, type ComponentType, type RefObject } from "react";
 import { FunctionsWorkspace } from "./modules/functions/FunctionsWorkspace";
 import { GeometryWorkspace } from "./modules/geometry/GeometryWorkspace";
 import { SolidsWorkspace } from "./modules/solids/SolidsWorkspace";
+import { DocumentRegistry, type DocumentHandler, type ModuleId } from "./shell/documents";
+import { FileMenu } from "./shell/FileMenu";
 import { ModuleActive, TopbarSlot } from "./shell/TopbarActions";
 import "./styles.css";
-
-type ModuleId = "functions" | "geometry" | "solids";
 
 const MODULES: { id: ModuleId; label: string; icon: ComponentType<{ size?: number }>; Component: ComponentType }[] = [
   { id: "functions", label: "Funções", icon: LineChart, Component: FunctionsWorkspace },
@@ -18,8 +18,11 @@ const MODULES: { id: ModuleId; label: string; icon: ComponentType<{ size?: numbe
 export default function App() {
   const [active, setActive] = useState<ModuleId>("functions");
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  // Cada módulo registra aqui como se salva, se abre e se exporta (menu Arquivo)
+  const [documents] = useState(() => new Map<ModuleId, RefObject<DocumentHandler>>());
 
   return (
+    <DocumentRegistry.Provider value={documents}>
     <div className="app">
       <header className="topbar">
         <div className="brand">
@@ -33,6 +36,7 @@ export default function App() {
             </button>
           ))}
         </nav>
+        <FileMenu active={active} onActivate={setActive} />
         <div className="top-actions" ref={setSlot} />
       </header>
       <TopbarSlot.Provider value={slot}>
@@ -46,5 +50,6 @@ export default function App() {
         ))}
       </TopbarSlot.Provider>
     </div>
+    </DocumentRegistry.Provider>
   );
 }

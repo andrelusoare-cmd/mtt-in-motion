@@ -6,13 +6,15 @@ import { MathTex } from "../../components/MathTex";
 import { Popover } from "../../components/Popover";
 import { formatNumber } from "../../plot/renderer";
 import { niceStep, pan, toMathX, toMathY, toScreenX, toScreenY, zoomAt, type Viewport } from "../../plot/viewport";
+import { bool, isObj, num, str, useDocument } from "../../shell/documents";
+import { inkColor, withStyle } from "../../shell/exportStyles";
 import { TopbarActions } from "../../shell/TopbarActions";
 import { theme } from "../../theme/tokens";
 import { describe } from "./describe";
 import { drawGeometry, type Preview } from "./draw";
 import { GEO_EXAMPLES } from "./examples";
 import {
-  dist, freeAncestors, intersect, isCurveType, isLinearType, isPointType, nextLabel, resolveAll, withDependents,
+  deps, dist, freeAncestors, intersect, isCurveType, isLinearType, isPointType, nextLabel, resolveAll, withDependents,
   type GeoObject, type GeoType, type Resolved, type Vec,
 } from "./model";
 import { ToolIcon } from "./ToolIcon";
@@ -498,6 +500,37 @@ export function GeometryWorkspace() {
 
   const listed = objects;
 
+  // ---------- Salvar / abrir / exportar ----------
+  useDocument("geometry", {
+    suggestedName: () => "geometria",
+    serialize: () => ({
+      objects,
+      view: { cx: viewport.cx, cy: viewport.cy, scale: viewport.scale },
+      options: opts,
+    }),
+    load: (data) => {
+      if (!isObj(data) || !Array.isArray(data.objects)) throw new Error("O arquivo de geometria está incompleto.");
+      const loaded = parseObjects(data.objects);
+      // Novos objetos não podem repetir os identificadores dos que vieram do arquivo
+      for (const o of loaded) { const m = /^g(\d+)$/.exec(o.id); if (m) uid = Math.max(uid, Number(m[1]) + 1); }
+      const o = isObj(data.options) ? data.options : {};
+      const view = isObj(data.view) ? data.view : {};
+      cancelAnimationFrame(animRef.current);
+      commit(loaded);
+      setTool("move"); setSelected(null); setHovered(null);
+      setOpts({ grid: bool(o.grid, true), axes: bool(o.axes, true), snap: bool(o.snap, true), measures: bool(o.measures, false) });
+      setViewport((v) => ({ ...v, cx: num(view.cx, HOME.cx), cy: num(view.cy, HOME.cy), scale: Math.max(1e-6, num(view.scale, HOME.scale)) }));
+    },
+    imageSize: () => ({ width: viewport.width, height: viewport.height }),
+    paint: (ctx, o) => withStyle(o.style, () =>
+      drawGeometry(ctx, viewport, {
+        objects: objects.map((x) => ({ ...x, color: inkColor(o.style, x.color) })),
+        resolved, hovered: null, selected: new Set(), picked: [], preview: null,
+        showGrid: opts.grid, showAxes: opts.axes, showMeasures: opts.measures,
+      }),
+    ),
+  });
+
   return (
     <>
       <TopbarActions>
@@ -661,3 +694,37 @@ export function GeometryWorkspace() {
 }
 
 export type { Resolved };
+
+/* ------------------------------------------------------------------ */
+/* Leitura de arquivos                                                 */
+/* ------------------------------------------------------------------ */
+
+const GEO_TYPES: GeoType[] = [
+  "point", "midpoint", "intersection", "regvertex", "segment", "line", "ray",
+  "perpendicular", "parallel", "bisector", "circle", "polygon", "angle",
+];
+
+/** Confere os objetos vindos de um arquivo (tipos conhecidos e referências válidas). */
+function parseObjects(raw: unknown[]): GeoObject[] {
+  const out: GeoObject[] = [];
+  const ids = new Set<string>();
+  for (const r of raw) {
+    if (!isObj(r) || typeof r.id !== "string" || ids.has(r.id) || !GEO_TYPES.includes(r.type as GeoType)) {
+      throw new Error("O arquivo de geometria tem um objeto que não foi reconhecido.");
+    }
+    const o = {
+      ...r,
+      label: str(r.label, ""),
+      color: str(r.color, theme.palette[0]),
+      visible: bool(r.visible, true),
+    } as GeoObject;
+    if (o.type === "point" && !(Number.isFinite(o.x) && Number.isFinite(o.y))) throw new Error(`O ponto ${o.label} não tem coordenadas válidas.`);
+    if (o.type === "polygon" && !Array.isArray(o.points)) throw new Error(`O polígono ${o.label} está incompleto.`);
+    ids.add(o.id);
+    out.push(o);
+  }
+  for (const o of out) {
+    if (deps(o).some((d) => typeof d !== "string" || !ids.has(d))) throw new Error(`O objeto ${o.label || o.id} depende de algo que não está no arquivo.`);
+  }
+  return out;
+}

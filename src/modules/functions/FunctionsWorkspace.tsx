@@ -7,9 +7,12 @@ import { ParamSlider, type Param } from "../../components/ParamSlider";
 import { Popover } from "../../components/Popover";
 import { findIntersections, findNotablePoints } from "../../plot/analysis";
 import { compileExpression, EXAMPLES, PALETTE, type Expression } from "../../plot/expressions";
-import { formatNumber, type Curve } from "../../plot/renderer";
+import { drawScene, formatNumber, plotTheme, type Curve } from "../../plot/renderer";
 import { toMathX, toMathY, zoomAt, type Viewport } from "../../plot/viewport";
+import { bool, isObj, num, oneOf, str, useDocument } from "../../shell/documents";
+import { inkColor, withStyle } from "../../shell/exportStyles";
 import { TopbarActions } from "../../shell/TopbarActions";
+import { drawLegend, drawPointLabels } from "./legend";
 
 let nextId = 1;
 const newExpr = (text: string, index: number): Expression => ({
@@ -202,6 +205,59 @@ export function FunctionsWorkspace() {
   };
 
   const activeParams = usedParams.map((n) => params[n]).filter(Boolean);
+
+  // ---------- Salvar / abrir / exportar ----------
+  useDocument("functions", {
+    suggestedName: () => "funcoes",
+    serialize: () => ({
+      expressions: expressions.map(({ text, color, visible, lineStyle }) => ({ text, color, visible, lineStyle })),
+      params: Object.values(params).map(({ name, value, min, max, step }) => ({ name, value, min, max, step })),
+      view: { cx: viewport.cx, cy: viewport.cy, scale: viewport.scale },
+      showGrid,
+    }),
+    load: (data) => {
+      if (!isObj(data) || !Array.isArray(data.expressions)) throw new Error("O arquivo de funções está incompleto.");
+      const xs = data.expressions.filter(isObj).map((e, i) => ({
+        ...newExpr(str(e.text, ""), i),
+        color: str(e.color, PALETTE[i % PALETTE.length]),
+        visible: bool(e.visible, true),
+        lineStyle: oneOf(e.lineStyle, ["solid", "dashed"] as const, "solid"),
+      }));
+      if (!xs.length) xs.push(newExpr("", 0));
+      const ps: Record<string, Param> = {};
+      for (const p of Array.isArray(data.params) ? data.params.filter(isObj) : []) {
+        const name = str(p.name, "");
+        if (!name) continue;
+        const base = newParam(name);
+        const min = num(p.min, base.min), max = num(p.max, base.max);
+        ps[name] = { ...base, min, max: max > min ? max : min + 1, step: num(p.step, base.step), value: num(p.value, base.value) };
+      }
+      const view = isObj(data.view) ? data.view : {};
+      cancelAnimationFrame(animRef.current);
+      setExpressions(xs);
+      setParams(ps);
+      setSelectedId(xs[0].id);
+      setShowGrid(bool(data.showGrid, true));
+      setViewport((v) => ({ ...v, cx: num(view.cx, HOME.cx), cy: num(view.cy, HOME.cy), scale: Math.max(1e-6, num(view.scale, HOME.scale)) }));
+    },
+    imageSize: () => ({ width: viewport.width, height: viewport.height }),
+    hasLegend: true,
+    hasPoints: true,
+    paint: (ctx, o) => withStyle(o.style, () => {
+      const ink = curves.map((c) => ({ ...c, selected: false, color: inkColor(o.style, c.color) }));
+      const pts = o.points ? notableColored.map((p) => ({ ...p, color: inkColor(o.style, p.color) })) : [];
+      drawScene(ctx, viewport, ink, pts, { showGrid, theme: plotTheme() });
+      if (o.points) drawPointLabels(ctx, viewport, pts);
+      if (o.legend) {
+        const shown = expressions.filter((e) => e.visible && compiled.get(e.id)?.kind === "function");
+        drawLegend(
+          ctx,
+          shown.map((e) => ({ text: e.text, color: inkColor(o.style, e.color), dashed: e.lineStyle === "dashed" })),
+          activeParams.map((p) => ({ name: p.name, value: p.value })),
+        );
+      }
+    }),
+  });
 
   return (
     <>

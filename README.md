@@ -23,11 +23,22 @@ npm run tauri build   # gera o instalador
 - [x] Interface nova: fórmulas formatadas, teclado matemático, exemplos prontos, raízes/vértice/interseções marcados no gráfico
 - [x] Tema escuro com tokens compartilhados (`src/theme/tokens.ts`)
 - [x] 4/5. Geometria plana e analítica: pontos, segmentos, retas, semirretas, circunferências, polígonos (livres e regulares), ponto médio, perpendicular, paralela, mediatriz, interseção, ângulos; equações, distâncias, áreas e perímetros ao vivo; desfazer/refazer
-- [ ] 6. Salvar e abrir construções
+- [x] 6. Salvar e abrir construções (arquivos `.mtt`) e exportar imagens PNG/SVG
+
+## Arquivos e imagens
+
+Menu **Arquivo** na barra superior, válido para as três abas:
+
+- **Abrir… (Ctrl+O)**, **Salvar (Ctrl+S)** e **Salvar como… (Ctrl+Shift+S)**: a construção da aba atual vai para um arquivo `.mtt` (JSON legível). Ao abrir, o app troca sozinho para a aba certa. Uma bolinha ao lado do nome do arquivo indica alterações não salvas.
+- **Exportar imagem… (Ctrl+E)**: PNG em até 4× a resolução da tela, ou SVG vetorial (Funções e Geometria). Três estilos de cor: como na tela, fundo branco (impressão e slides) e preto e branco (provas fotocopiadas). Em Funções dá para incluir as expressões e marcar raízes, vértice e interseções com as coordenadas.
+- **Copiar imagem**: copia um PNG de fundo branco para colar direto no Word, PowerPoint ou quadro digital.
+
+No app desktop são usadas as janelas nativas do sistema (plugins `dialog` e `fs` do Tauri). No navegador, a File System Access API ou um download comum.
 
 ## Estrutura
 
 - `src/App.tsx`: casca do app (barra superior e abas)
+- `src/shell/`: menu Arquivo, formato `.mtt`, exportação de imagens (`svgContext.ts` grava SVG a partir dos mesmos desenhos do Canvas)
 - `src/theme/tokens.ts`: cores do tema escuro, usadas pelo CSS, pelo Canvas 2D e pela cena 3D
 - `src/modules/functions/`: plotador de funções
 - `src/modules/geometry/`: geometria plana

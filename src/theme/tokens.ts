@@ -55,3 +55,27 @@ export function applyTheme(t: Theme = theme) {
   }
   document.documentElement.style.colorScheme = "dark";
 }
+
+type DeepPartial<T> = { -readonly [K in keyof T]?: T[K] extends string ? string : T[K] extends readonly unknown[] ? T[K] : DeepPartial<T[K]> };
+
+/**
+ * Executa `fn` com o tema trocado temporariamente (de forma síncrona) e depois restaura.
+ * Usado pela exportação de imagens: os renderizadores leem `theme` diretamente,
+ * então assim eles desenham com as cores de impressão sem precisar de outro parâmetro.
+ */
+export function withTheme<R>(over: DeepPartial<Theme>, fn: () => R): R {
+  const target = theme as unknown as Record<string, unknown>;
+  const saved: [Record<string, unknown>, string, unknown][] = [];
+  const apply = (dst: Record<string, unknown>, src: Record<string, unknown>) => {
+    for (const [k, v] of Object.entries(src)) {
+      if (v && typeof v === "object" && !Array.isArray(v)) apply(dst[k] as Record<string, unknown>, v as Record<string, unknown>);
+      else { saved.push([dst, k, dst[k]]); dst[k] = v; }
+    }
+  };
+  apply(target, over as Record<string, unknown>);
+  try {
+    return fn();
+  } finally {
+    for (const [dst, k, v] of saved.reverse()) dst[k] = v;
+  }
+}

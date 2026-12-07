@@ -23,6 +23,7 @@ npm run tauri build   # gera o instalador
 - [x] Interface nova: fórmulas formatadas, teclado matemático, exemplos prontos, raízes/vértice/interseções marcados no gráfico
 - [x] Tema escuro com tokens compartilhados (`src/theme/tokens.ts`)
 - [x] 4/5. Geometria plana e analítica: pontos, segmentos, retas, semirretas, circunferências, polígonos (livres e regulares), ponto médio, perpendicular, paralela, mediatriz, interseção, ângulos; equações, distâncias, áreas e perímetros ao vivo; desfazer/refazer
+- [x] Geometria espacial: pontos (clicando na grade ou por coordenadas), segmentos, retas e planos no espaço; ponto médio, paralelas, perpendiculares, projeção ortogonal e interseções; distâncias e ângulos entre pontos, retas e planos, com a posição relativa (paralelas, concorrentes, reversas...) e a fórmula usada
 - [ ] 6. Salvar e abrir construções
 
 ## Estrutura
@@ -32,4 +33,5 @@ npm run tauri build   # gera o instalador
 - `src/modules/functions/`: plotador de funções
 - `src/modules/geometry/`: geometria plana
 - `src/modules/solids/`: sólidos 3D
+- `src/modules/space/`: geometria espacial (pontos, retas e planos no espaço)
 - `src/plot/`: utilitários 2D compartilhados (viewport, grade, eixos)

@@ -24,6 +24,20 @@ npm run tauri build   # gera o instalador
 - [x] Tema escuro com tokens compartilhados (`src/theme/tokens.ts`)
 - [x] 4/5. Geometria plana e analítica: pontos, segmentos, retas, semirretas, circunferências, polígonos (livres e regulares), ponto médio, perpendicular, paralela, mediatriz, interseção, ângulos; equações, distâncias, áreas e perímetros ao vivo; desfazer/refazer
 - [ ] 6. Salvar e abrir construções
+- [x] Modo aula: roteiros passo a passo, apresentação em tela cheia e exercícios com resposta verificada
+
+## Modo aula
+
+Botão **Modo aula** na barra superior. Abre uma biblioteca com:
+
+- **Roteiros de aula** (10): funções afim, quadrática, exponencial/logaritmo e trigonometria; distância e ponto médio, ângulos dos polígonos e circunferência; prismas e Euler, volumes de corpos redondos e seções planas. Cada passo mostra uma cena pronta no módulo certo (expressões com sliders animando, construções de geometria, sólidos com planificação ou corte) e intercala exercícios.
+- **Listas de exercícios** (funções, geometria, sólidos e revisão geral): 8 exercícios sorteados com números novos a cada vez.
+
+Exercícios: 26 tipos com números sorteados (`src/modules/lesson/exercises.ts`). A conferência aceita vírgula decimal, frações, `√`, `π`, listas (`-1; 3`) e pares (`(2; -1)`), e dá retorno específico (sinal trocado, ordem do par, raízes faltando). Há dica, resolução passo a passo e "Outro parecido". Enquanto o exercício não é respondido, os painéis laterais dos módulos ficam ocultos para não entregar a resposta.
+
+Apresentação: tela cheia (janela do Tauri ou Fullscreen API), painéis laterais ocultos e textos maiores. Setas, espaço e PageUp/PageDown (passador de slides) navegam; Esc sai.
+
+Para criar um roteiro novo, acrescente um `Lesson` em `src/modules/lesson/lessons.ts`. Cada passo pode ter `scene` (o que mostrar), `text` (parágrafos com `$LaTeX$` e `**negrito**`) e `exercise` (id de um gerador).
 
 ## Estrutura
 
@@ -32,4 +46,5 @@ npm run tauri build   # gera o instalador
 - `src/modules/functions/`: plotador de funções
 - `src/modules/geometry/`: geometria plana
 - `src/modules/solids/`: sólidos 3D
+- `src/modules/lesson/`: modo aula (roteiros, exercícios, conferência de respostas, apresentação)
 - `src/plot/`: utilitários 2D compartilhados (viewport, grade, eixos)

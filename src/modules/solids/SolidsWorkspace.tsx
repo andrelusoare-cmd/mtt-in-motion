@@ -45,7 +45,7 @@ const TILTS = [
 const UNIT: Record<string, string> = { "u": " u", "u²": " u²", "u³": " u³", "": "" };
 
 /** Construtor de sólidos (cubo, prisma, cilindro...). */
-export function SolidsBuilder() {
+export function SolidsBuilder({ onShow }: { onShow?: () => void } = {}) {
   const active = useContext(ModuleActive);
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<SolidScene | null>(null);
@@ -175,12 +175,15 @@ export function SolidsBuilder() {
 
   useDocument("solids", {
     suggestedName: () => `solido-${kind}`,
+    // Os laboratórios (revolução, superfícies, cônicas) ainda não salvam nem exportam
+    unavailable: active ? undefined : "Salvar e exportar funcionam no construtor de sólidos. Os laboratórios ainda não têm essa opção.",
     serialize: () => ({
       kind, values, color, mode, netT, cutOn, cut, showGrid, showAxes,
       camera: sceneRef.current?.getCamera() ?? null,
     }),
     load: (data) => {
       if (!isObj(data)) throw new Error("O arquivo de sólidos está incompleto.");
+      onShow?.();
       const k = oneOf(data.kind, SOLIDS.map((x) => x.kind), "cubo");
       const saved = isObj(data.values) ? data.values : {};
       const vals = Object.fromEntries(SOLIDS.map((sol) => {
@@ -501,7 +504,7 @@ export function SolidsWorkspace() {
       {LABS.map(({ id, Component }) => (
         <div key={id} className="s-lab" hidden={lab !== id}>
           <ModuleActive.Provider value={active && lab === id}>
-            {id === "solidos" ? <SolidsBuilder /> : <Component />}
+            {id === "solidos" ? <SolidsBuilder onShow={() => setLab("solidos")} /> : <Component />}
           </ModuleActive.Provider>
         </div>
       ))}

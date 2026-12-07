@@ -39,6 +39,8 @@ export interface DocumentHandler {
   renderCanvas?(opts: ImageOptions): HTMLCanvasElement;
   /** O módulo tem algo para mostrar como legenda. */
   hasLegend?: boolean;
+  /** Se preenchido, salvar e exportar ficam bloqueados na tela atual, com esta explicação. */
+  unavailable?: string;
   /** O módulo tem pontos notáveis que podem ser marcados. */
   hasPoints?: boolean;
 }

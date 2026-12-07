@@ -48,6 +48,7 @@ export function FileMenu({ active, onActivate }: { active: ModuleId; onActivate:
   const activeDoc = () => {
     const d = doc();
     if (!d) notify({ text: `A aba ${MODULE_NAMES[active]} ainda não pode ser salva nem exportada.`, error: true });
+    else if (d.unavailable) { notify({ text: d.unavailable, error: true }); return null; }
     return d;
   };
 

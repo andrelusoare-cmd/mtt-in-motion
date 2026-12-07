@@ -33,13 +33,16 @@ export interface Theme {
   label: string;
 }
 
-export const PLOT_THEME: Theme = {
+/** Cores do plano lidas do tema atual (pode estar trocado por `withTheme` durante uma exportação). */
+export const plotTheme = (): Theme => ({
   bg: theme.plot.bg,
   minor: theme.plot.gridMinor,
   major: theme.plot.gridMajor,
   axis: theme.plot.axis,
   label: theme.plot.label,
-};
+});
+
+export const PLOT_THEME: Theme = plotTheme();
 
 export function drawScene(
   ctx: CanvasRenderingContext2D,
@@ -64,7 +67,7 @@ export function drawPlane(
   v: Viewport,
   opts: { showGrid: boolean; showAxes: boolean; theme?: Theme },
 ) {
-  const t = opts.theme ?? PLOT_THEME;
+  const t = opts.theme ?? plotTheme();
   ctx.fillStyle = t.bg;
   ctx.fillRect(0, 0, v.width, v.height);
   if (opts.showGrid) drawGrid(ctx, v, t);

@@ -20,6 +20,13 @@ export type ViewMode = "solido" | "aramado" | "transparente" | "planificacao";
 export type ViewPreset = "perspectiva" | "frente" | "lado" | "topo";
 export type Projection = "perspectiva" | "ortografica";
 
+export interface SavedCamera {
+  projection: Projection;
+  position: number[];
+  target: number[];
+  zoom: number;
+}
+
 export interface SectionConfig {
   /** Inclinação do plano em graus: 0 = horizontal, 90 = vertical. */
   tilt: number;
@@ -198,13 +205,93 @@ export class SolidScene {
     if (this.controls.update()) changed = true;
     if (!changed) return;
     this.dirty = false;
+    this.draw();
+  };
+
+  private draw() {
     // Luz principal acompanha a câmera (sombreamento consistente ao girar)
     const cam = this.camera.position;
     const tgt = this.controls.target;
     this.keyLight.position.copy(cam).sub(tgt).applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.5).add(new THREE.Vector3(0, 2, 0)).add(tgt);
     this.keyLight.target.position.copy(tgt);
     this.renderer.render(this.scene, this.camera);
-  };
+  }
+
+  /* --------------------------- Arquivo e imagem --------------------------- */
+
+  /** Posição da câmera, para salvar no arquivo. */
+  getCamera(): SavedCamera {
+    return {
+      projection: this.projection,
+      position: this.camera.position.toArray(),
+      target: this.controls.target.toArray(),
+      zoom: this.ortho.zoom,
+    };
+  }
+
+  /** Restaura a câmera salva (sem animação). */
+  setCamera(c: SavedCamera) {
+    this.tween = null;
+    this.setProjection(c.projection);
+    this.controls.target.fromArray(c.target);
+    this.camera.position.fromArray(c.position);
+    if (this.camera === this.ortho) {
+      this.ortho.zoom = c.zoom;
+      this.ortho.updateProjectionMatrix();
+    }
+    this.camera.lookAt(this.controls.target);
+    this.controls.update();
+    this.invalidate();
+  }
+
+  /**
+   * Fotografa a cena numa resolução maior, com as cores do estilo escolhido
+   * ("claro" e "pb" trocam as linhas brancas por escuras para o papel).
+   */
+  snapshot(opts: { scale: number; ink: "tela" | "claro" | "pb"; background: string }): HTMLCanvasElement {
+    const restore: (() => void)[] = [];
+    const recolor = (m: { color: THREE.Color }, hex: string) => {
+      const old = m.color.clone();
+      m.color.set(hex);
+      restore.push(() => m.color.copy(old));
+    };
+    if (opts.ink !== "tela") {
+      const pb = opts.ink === "pb";
+      const dark = pb ? "#000000" : "#1b2230", mid = pb ? "#444444" : "#4b5468";
+      for (const m of [this.edgeMat, this.netLineMat, this.vertexMat]) recolor(m, dark);
+      for (const m of [this.hiddenMat, this.guideMat, this.guideHiddenMat, this.ghostEdgeMat]) recolor(m, mid);
+      recolor(this.grid.material as THREE.LineBasicMaterial, pb ? "#cfcfcf" : "#c3cad6");
+      recolor(this.sectionEdgeMat, pb ? "#000000" : "#8a5a00");
+      if (pb) {
+        for (const m of [this.lateralMat, this.netLateralMat, this.ghostMat]) recolor(m, "#c4c4c4");
+        for (const m of [this.baseMat, this.netBaseMat]) recolor(m, "#e2e2e2");
+        recolor(this.sectionMat, "#8c8c8c");
+        const em = this.sectionMat.emissive.clone();
+        this.sectionMat.emissive.set("#8c8c8c");
+        restore.push(() => this.sectionMat.emissive.copy(em));
+        for (const axis of this.axes.children) {
+          const m = (axis as LineSegments2).material as LineMaterial;
+          recolor(m, "#000000");
+        }
+      }
+    }
+    const ratio = this.renderer.getPixelRatio();
+    this.renderer.setPixelRatio(opts.scale);
+    this.draw();
+    const src = this.renderer.domElement;
+    const out = document.createElement("canvas");
+    out.width = src.width;
+    out.height = src.height;
+    const ctx = out.getContext("2d")!;
+    ctx.fillStyle = opts.background;
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(src, 0, 0);
+    for (const r of restore.reverse()) r();
+    this.renderer.setPixelRatio(ratio);
+    this.draw();
+    this.invalidate();
+    return out;
+  }
 
   /* --------------------------- Modelo --------------------------- */
 

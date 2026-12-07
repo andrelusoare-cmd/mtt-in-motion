@@ -1,16 +1,17 @@
 import "@fontsource-variable/inter";
 import { Axis3d, Box, LineChart, Shapes } from "lucide-react";
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useState, type ComponentType, type RefObject } from "react";
 import { FunctionsWorkspace } from "./modules/functions/FunctionsWorkspace";
 import { GeometryWorkspace } from "./modules/geometry/GeometryWorkspace";
 import { SolidsWorkspace } from "./modules/solids/SolidsWorkspace";
 import { SpaceWorkspace } from "./modules/space/SpaceWorkspace";
 import { LessonLauncher, LessonLibrary, LessonPanel, LessonProvider, useLessonMode } from "./modules/lesson/LessonMode";
 import { onScene } from "./modules/lesson/scene";
+import { DocumentRegistry, type DocumentHandler, type ModuleId } from "./shell/documents";
+import { FileMenu } from "./shell/FileMenu";
 import { ModuleActive, TopbarSlot } from "./shell/TopbarActions";
 import "./styles.css";
 
-type ModuleId = "functions" | "geometry" | "solids" | "space";
 
 const MODULES: { id: ModuleId; label: string; icon: ComponentType<{ size?: number }>; Component: ComponentType }[] = [
   { id: "functions", label: "Funções", icon: LineChart, Component: FunctionsWorkspace },
@@ -30,6 +31,8 @@ export default function App() {
 function Shell() {
   const [active, setActive] = useState<ModuleId>("functions");
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  // Cada módulo registra aqui como se salva, se abre e se exporta (menu Arquivo)
+  const [documents] = useState(() => new Map<ModuleId, RefObject<DocumentHandler>>());
   const { presenting, showPanels, quiz } = useLessonMode();
   const hidePanels = quiz || (presenting && !showPanels);
 
@@ -37,6 +40,7 @@ function Shell() {
   useEffect(() => onScene((s) => setActive(s.module)), []);
 
   return (
+    <DocumentRegistry.Provider value={documents}>
     <div className={`app ${presenting ? "presenting" : ""} ${hidePanels ? "no-panels" : ""}`}>
       <header className="topbar">
         <div className="brand">
@@ -50,6 +54,7 @@ function Shell() {
             </button>
           ))}
         </nav>
+        <FileMenu active={active} onActivate={setActive} />
         <div className="top-actions" ref={setSlot} />
         <LessonLauncher />
       </header>
@@ -68,5 +73,6 @@ function Shell() {
       </div>
       <LessonLibrary />
     </div>
+    </DocumentRegistry.Provider>
   );
 }

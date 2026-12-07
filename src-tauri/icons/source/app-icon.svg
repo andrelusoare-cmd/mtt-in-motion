@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f2940"/>
+      <stop offset="1" stop-color="#0a0e17"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a9aaff"/>
+      <stop offset="1" stop-color="#8b8cff"/>
+    </linearGradient>
+  </defs>
+  <rect x="32" y="32" width="960" height="960" rx="220" fill="url(#bg)"/>
+  <!-- cubo isométrico -->
+  <g stroke-linejoin="round">
+    <polygon points="512,214 770,363 512,512 254,363" fill="url(#top)"/>
+    <polygon points="254,363 512,512 512,810 254,661" fill="#6d6ef7"/>
+    <polygon points="770,363 512,512 512,810 770,661" fill="#4b4cc9"/>
+    <g fill="none" stroke="#e8ecf4" stroke-width="14" opacity="0.9">
+      <polygon points="512,214 770,363 770,661 512,810 254,661 254,363"/>
+      <polyline points="254,363 512,512 770,363"/>
+      <line x1="512" y1="512" x2="512" y2="810"/>
+    </g>
+  </g>
+  <!-- curva em movimento -->
+  <path d="M150,640 C260,470 360,470 470,600 S690,760 874,520" fill="none" stroke="#3ddc97" stroke-width="44" stroke-linecap="round"/>
+  <circle cx="874" cy="520" r="40" fill="#ffc145"/>
+</svg>

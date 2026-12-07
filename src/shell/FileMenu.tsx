@@ -44,6 +44,13 @@ export function FileMenu({ active, onActivate }: { active: ModuleId; onActivate:
 
   const snapshotOf = (d: DocumentHandler) => JSON.stringify(d.serialize());
 
+  /** Documento da aba atual, ou um aviso se essa aba ainda não salva nem exporta. */
+  const activeDoc = () => {
+    const d = doc();
+    if (!d) notify({ text: `A aba ${MODULE_NAMES[active]} ainda não pode ser salva nem exportada.`, error: true });
+    return d;
+  };
+
   // Marca o arquivo como alterado (bolinha ao lado do nome)
   useEffect(() => {
     setDirty(false);
@@ -56,7 +63,7 @@ export function FileMenu({ active, onActivate }: { active: ModuleId; onActivate:
 
   const save = async (forceDialog: boolean) => {
     setOpen(false);
-    const d = doc();
+    const d = activeDoc();
     if (!d) return;
     const data = d.serialize();
     const text = encodeFile(active, data);
@@ -100,7 +107,7 @@ export function FileMenu({ active, onActivate }: { active: ModuleId; onActivate:
 
   const quickCopy = async () => {
     setOpen(false);
-    const d = doc();
+    const d = activeDoc();
     if (!d) return;
     try {
       await copyImage(await renderPng(d, { style: "claro", scale: 2, legend: !!d.hasLegend, points: false }));
@@ -117,7 +124,7 @@ export function FileMenu({ active, onActivate }: { active: ModuleId; onActivate:
     const k = e.key.toLowerCase();
     if (k === "s") { e.preventDefault(); void save(e.shiftKey); }
     else if (k === "o") { e.preventDefault(); void openFile(); }
-    else if (k === "e") { e.preventDefault(); setOpen(false); setExporting(true); }
+    else if (k === "e") { e.preventDefault(); setOpen(false); if (activeDoc()) setExporting(true); }
   };
   useEffect(() => {
     const h = (e: KeyboardEvent) => keyRef.current(e);
@@ -136,7 +143,7 @@ export function FileMenu({ active, onActivate }: { active: ModuleId; onActivate:
           <button className="menu-item" onClick={() => save(false)}><Save size={15} /> Salvar <kbd>Ctrl+S</kbd></button>
           <button className="menu-item" onClick={() => save(true)}><FileDown size={15} /> Salvar como… <kbd>Ctrl+Shift+S</kbd></button>
           <div className="menu-sep" />
-          <button className="menu-item" onClick={() => { setOpen(false); setExporting(true); }}><ImageIcon size={15} /> Exportar imagem… <kbd>Ctrl+E</kbd></button>
+          <button className="menu-item" onClick={() => { setOpen(false); if (activeDoc()) setExporting(true); }}><ImageIcon size={15} /> Exportar imagem… <kbd>Ctrl+E</kbd></button>
           <button className="menu-item" onClick={quickCopy}><Copy size={15} /> Copiar imagem</button>
         </Popover>
       </div>

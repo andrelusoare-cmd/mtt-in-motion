@@ -1,9 +1,10 @@
 import "@fontsource-variable/inter";
-import { Box, LineChart, Shapes } from "lucide-react";
+import { Axis3d, Box, LineChart, Shapes } from "lucide-react";
 import { useState, type ComponentType, type RefObject } from "react";
 import { FunctionsWorkspace } from "./modules/functions/FunctionsWorkspace";
 import { GeometryWorkspace } from "./modules/geometry/GeometryWorkspace";
 import { SolidsWorkspace } from "./modules/solids/SolidsWorkspace";
+import { SpaceWorkspace } from "./modules/space/SpaceWorkspace";
 import { DocumentRegistry, type DocumentHandler, type ModuleId } from "./shell/documents";
 import { FileMenu } from "./shell/FileMenu";
 import { ModuleActive, TopbarSlot } from "./shell/TopbarActions";
@@ -13,6 +14,7 @@ const MODULES: { id: ModuleId; label: string; icon: ComponentType<{ size?: numbe
   { id: "functions", label: "Funções", icon: LineChart, Component: FunctionsWorkspace },
   { id: "geometry", label: "Geometria plana", icon: Shapes, Component: GeometryWorkspace },
   { id: "solids", label: "Sólidos 3D", icon: Box, Component: SolidsWorkspace },
+  { id: "space", label: "Geometria espacial", icon: Axis3d, Component: SpaceWorkspace },
 ];
 
 export default function App() {

@@ -19,7 +19,8 @@ npm run tauri build   # gera o instalador
 
 - [x] 1. Plano cartesiano com zoom, arraste e grade adaptativa
 - [x] 2. Várias funções com cores e visibilidade (notação brasileira: `sen`, `tg`, `x²`, vírgula decimal)
-- [ ] 3. Parâmetros com sliders animáveis
+- [x] 3. Parâmetros com sliders animáveis
+- [x] Interface nova: fórmulas formatadas, teclado matemático, exemplos prontos, raízes/vértice/interseções marcados no gráfico
 - [ ] 4. Geometria analítica: pontos, retas, circunferências, cônicas, interseções
 - [ ] 5. Geometria plana: polígonos arrastáveis com medidas
 - [ ] 6. Salvar e abrir construções

@@ -1,26 +1,63 @@
+import type { NotablePoint } from "./analysis";
 import { formatTick, niceStep, toMathX, toScreenX, toScreenY, type Viewport } from "./viewport";
 
 export interface Curve {
+  id: string;
   fn: (x: number) => number;
   color: string;
-  width?: number;
+  dashed?: boolean;
+  selected?: boolean;
 }
 
-export function drawScene(ctx: CanvasRenderingContext2D, v: Viewport, curves: Curve[]) {
-  ctx.clearRect(0, 0, v.width, v.height);
-  ctx.fillStyle = "#ffffff";
+export interface MarkedPoint {
+  x: number;
+  y: number;
+  color: string;
+  label?: string;
+  /** Ponto em destaque (sob o cursor). */
+  active?: boolean;
+  kind?: NotablePoint["kind"] | "rastro";
+}
+
+export interface SceneOptions {
+  showGrid: boolean;
+  theme: Theme;
+}
+
+export interface Theme {
+  bg: string;
+  minor: string;
+  major: string;
+  axis: string;
+  label: string;
+}
+
+export const LIGHT: Theme = { bg: "#ffffff", minor: "#f1f3f8", major: "#e0e5ee", axis: "#1e293b", label: "#64748b" };
+
+export function drawScene(
+  ctx: CanvasRenderingContext2D,
+  v: Viewport,
+  curves: Curve[],
+  points: MarkedPoint[],
+  opts: SceneOptions,
+) {
+  const t = opts.theme;
+  ctx.fillStyle = t.bg;
   ctx.fillRect(0, 0, v.width, v.height);
-  drawGrid(ctx, v);
-  for (const c of curves) drawFunction(ctx, v, c);
+  if (opts.showGrid) drawGrid(ctx, v, t);
+  drawAxes(ctx, v, t);
+  // Curvas não selecionadas primeiro, a selecionada por cima
+  for (const c of curves) if (!c.selected) drawFunction(ctx, v, c);
+  for (const c of curves) if (c.selected) drawFunction(ctx, v, c);
+  for (const p of points) drawPoint(ctx, v, p);
+  const active = points.find((p) => p.active && p.label);
+  if (active) drawTooltip(ctx, v, active);
 }
 
-function drawGrid(ctx: CanvasRenderingContext2D, v: Viewport) {
+function drawGrid(ctx: CanvasRenderingContext2D, v: Viewport, t: Theme) {
   const { major, minor } = niceStep(v.scale);
-  const xMin = toMathX(v, 0);
-  const xMax = toMathX(v, v.width);
-  const yMax = v.cy + v.height / 2 / v.scale;
-  const yMin = v.cy - v.height / 2 / v.scale;
-
+  const xMin = toMathX(v, 0), xMax = toMathX(v, v.width);
+  const yMax = v.cy + v.height / 2 / v.scale, yMin = v.cy - v.height / 2 / v.scale;
   const lines = (step: number, color: string) => {
     ctx.strokeStyle = color;
     ctx.lineWidth = 1;
@@ -35,66 +72,88 @@ function drawGrid(ctx: CanvasRenderingContext2D, v: Viewport) {
     }
     ctx.stroke();
   };
-  lines(minor, "#f1f5f9");
-  lines(major, "#dbe3ec");
+  lines(minor, t.minor);
+  lines(major, t.major);
+}
 
-  // Eixos
-  const ax = toScreenX(v, 0);
-  const ay = toScreenY(v, 0);
-  ctx.strokeStyle = "#334155";
+function drawAxes(ctx: CanvasRenderingContext2D, v: Viewport, t: Theme) {
+  const { major } = niceStep(v.scale);
+  const xMin = toMathX(v, 0), xMax = toMathX(v, v.width);
+  const yMax = v.cy + v.height / 2 / v.scale, yMin = v.cy - v.height / 2 / v.scale;
+  const ax = toScreenX(v, 0), ay = toScreenY(v, 0);
+  const axisXVisible = ay >= 0 && ay <= v.height;
+  const axisYVisible = ax >= 0 && ax <= v.width;
+
+  ctx.strokeStyle = t.axis;
+  ctx.fillStyle = t.axis;
   ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  if (ax >= 0 && ax <= v.width) { ctx.moveTo(ax, 0); ctx.lineTo(ax, v.height); }
-  if (ay >= 0 && ay <= v.height) { ctx.moveTo(0, ay); ctx.lineTo(v.width, ay); }
-  ctx.stroke();
+  if (axisXVisible) {
+    ctx.beginPath(); ctx.moveTo(0, ay); ctx.lineTo(v.width - 2, ay); ctx.stroke();
+    arrow(ctx, v.width - 2, ay, 0);
+    ctx.font = "italic 600 15px 'Cambria Math', 'STIX Two Math', Georgia, serif";
+    ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+    ctx.fillText("x", v.width - 8, ay - 8);
+  }
+  if (axisYVisible) {
+    ctx.beginPath(); ctx.moveTo(ax, v.height); ctx.lineTo(ax, 2); ctx.stroke();
+    arrow(ctx, ax, 2, -Math.PI / 2);
+    ctx.font = "italic 600 15px 'Cambria Math', 'STIX Two Math', Georgia, serif";
+    ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("y", ax + 10, 6);
+  }
 
-  // Rótulos: grudam na borda quando o eixo sai da tela
-  ctx.font = "12px system-ui, sans-serif";
-  ctx.fillStyle = "#475569";
-  const labelY = Math.min(Math.max(ay + 4, 4), v.height - 16);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "top";
+  ctx.font = "500 11.5px 'Inter Variable', system-ui, sans-serif";
+  ctx.fillStyle = t.label;
+  const labelY = Math.min(Math.max(ay + 6, 6), v.height - 20);
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
   for (let x = Math.ceil(xMin / major) * major; x <= xMax; x += major) {
     if (Math.abs(x) < major * 1e-6) continue;
     const px = toScreenX(v, x);
-    const t = formatTick(x, major);
-    halo(ctx, t, px, labelY);
+    if (px > v.width - 24) continue;
+    halo(ctx, formatTick(x, major), px, labelY, t.bg);
   }
-  const labelX = Math.min(Math.max(ax - 6, 30), v.width - 6);
-  ctx.textAlign = "right";
-  ctx.textBaseline = "middle";
+  const labelX = Math.min(Math.max(ax - 7, 36), v.width - 8);
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
   for (let y = Math.ceil(yMin / major) * major; y <= yMax; y += major) {
     if (Math.abs(y) < major * 1e-6) continue;
     const py = toScreenY(v, y);
-    halo(ctx, formatTick(y, major), labelX, py);
+    if (py < 24) continue;
+    halo(ctx, formatTick(y, major), labelX, py, t.bg);
   }
-  if (ax >= 0 && ax <= v.width && ay >= 0 && ay <= v.height) {
+  if (axisXVisible && axisYVisible) {
     ctx.textAlign = "right"; ctx.textBaseline = "top";
-    halo(ctx, "0", ax - 4, ay + 4);
+    halo(ctx, "0", ax - 6, ay + 6, t.bg);
   }
 }
 
-function halo(ctx: CanvasRenderingContext2D, text: string, x: number, y: number) {
+function arrow(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number) {
   ctx.save();
-  ctx.strokeStyle = "rgba(255,255,255,0.9)";
-  ctx.lineWidth = 3;
+  ctx.translate(x, y); ctx.rotate(angle);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-9, -4.5); ctx.lineTo(-9, 4.5); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function halo(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, bg: string) {
+  ctx.save();
+  ctx.strokeStyle = bg; ctx.lineWidth = 4; ctx.lineJoin = "round";
   ctx.strokeText(text, x, y);
   ctx.restore();
   ctx.fillText(text, x, y);
 }
 
 /**
- * Amostra 1 ponto por pixel e quebra a linha em descontinuidades
- * (assíntotas de 1/x, tan(x)...) ou fora do domínio (sqrt de negativo).
+ * Amostra 2 pontos por pixel e quebra a linha em descontinuidades
+ * (assíntotas de 1/x, tg(x)...) ou fora do domínio (raiz de negativo).
  */
 function drawFunction(ctx: CanvasRenderingContext2D, v: Viewport, c: Curve) {
+  ctx.save();
   ctx.strokeStyle = c.color;
-  ctx.lineWidth = c.width ?? 2.5;
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
+  ctx.lineWidth = c.selected ? 3.5 : 2.5;
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  if (c.dashed) ctx.setLineDash([10, 8]);
+  if (c.selected) { ctx.shadowColor = c.color + "55"; ctx.shadowBlur = 8; }
   ctx.beginPath();
-  let pen = false;
-  let prevPy = 0;
+  let pen = false, prevPy = 0;
   const jump = v.height * 2;
   for (let px = -1; px <= v.width + 1; px += 0.5) {
     let y: number;
@@ -104,8 +163,74 @@ function drawFunction(ctx: CanvasRenderingContext2D, v: Viewport, c: Curve) {
     if (pen && Math.abs(py - prevPy) > jump) pen = false;
     const clamped = Math.max(-jump, Math.min(v.height + jump, py));
     if (pen) ctx.lineTo(px, clamped); else ctx.moveTo(px, clamped);
-    pen = true;
-    prevPy = py;
+    pen = true; prevPy = py;
   }
   ctx.stroke();
+  ctx.restore();
 }
+
+function drawPoint(ctx: CanvasRenderingContext2D, v: Viewport, p: MarkedPoint) {
+  const sx = toScreenX(v, p.x), sy = toScreenY(v, p.y);
+  if (sx < -10 || sx > v.width + 10 || sy < -10 || sy > v.height + 10) return;
+  ctx.save();
+  const r = p.active ? 6.5 : p.kind === "rastro" ? 5.5 : 4.5;
+  if (p.active) {
+    ctx.fillStyle = p.color + "33";
+    ctx.beginPath(); ctx.arc(sx, sy, r + 6, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = p.kind === "rastro" ? p.color : "#ffffff";
+  ctx.strokeStyle = p.color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+function drawTooltip(ctx: CanvasRenderingContext2D, v: Viewport, p: MarkedPoint) {
+  const sx = toScreenX(v, p.x), sy = toScreenY(v, p.y);
+  const title = p.kind && p.kind !== "rastro" ? p.kind[0].toUpperCase() + p.kind.slice(1) : "";
+  ctx.save();
+  ctx.font = "600 13px 'Inter Variable', system-ui, sans-serif";
+  const w1 = ctx.measureText(p.label!).width;
+  ctx.font = "500 11px 'Inter Variable', system-ui, sans-serif";
+  const w2 = title ? ctx.measureText(title).width : 0;
+  const w = Math.max(w1, w2) + 20, h = title ? 44 : 28;
+  let bx = sx + 14, by = sy - h - 12;
+  if (bx + w > v.width - 8) bx = sx - w - 14;
+  if (by < 8) by = sy + 14;
+  ctx.shadowColor = "rgba(15,23,42,0.18)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4;
+  ctx.fillStyle = "#ffffff";
+  roundRect(ctx, bx, by, w, h, 8); ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = p.color;
+  ctx.fillRect(bx, by + 8, 3, h - 16);
+  ctx.textAlign = "left"; ctx.textBaseline = "top";
+  if (title) {
+    ctx.fillStyle = "#64748b";
+    ctx.fillText(title, bx + 11, by + 7);
+  }
+  ctx.font = "600 13px 'Inter Variable', system-ui, sans-serif";
+  ctx.fillStyle = "#0f172a";
+  ctx.fillText(p.label!, bx + 11, by + (title ? 23 : 7));
+  ctx.restore();
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+export function formatNumber(n: number, digits = 3): string {
+  if (!Number.isFinite(n)) return "—";
+  if (Math.abs(n) < 1e-10) return "0";
+  const abs = Math.abs(n);
+  if (abs >= 1e6 || abs < 1e-4) return n.toExponential(2).replace(".", ",").replace("e+", "e");
+  return String(Number(n.toFixed(digits))).replace(".", ",");
+}
+
+export const formatPoint = (x: number, y: number) => `(${formatNumber(x)}; ${formatNumber(y)})`;

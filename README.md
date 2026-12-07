@@ -15,6 +15,20 @@ npm run dev           # só a interface, no navegador (http://localhost:1420)
 npm run tauri build   # gera o instalador
 ```
 
+## Instalador para Windows
+
+Para usar o app sem terminal, instale pelo instalador:
+
+1. No GitHub, abra **Actions > Instalador Windows** e escolha a execução mais recente da `main` (ou clique em **Run workflow** para gerar uma nova).
+2. Em **Artifacts**, baixe `MTT-in-Motion-Windows` e descompacte.
+3. Rode `MTT in Motion_x.y.z_x64-setup.exe`. Ele instala só para o usuário atual (não pede administrador) e cria atalhos no Menu Iniciar e na área de trabalho. O `.msi` é a alternativa para instalação em várias máquinas (pede administrador).
+
+Para publicar uma versão, crie uma tag `vX.Y.Z` (ex.: `git tag v0.2.0 && git push --tags`): o workflow cria um rascunho de Release com os instaladores anexados.
+
+O instalador baixa o WebView2 se a máquina não tiver (Windows 10 antigo); no Windows 11 ele já vem instalado. Como o instalador não é assinado digitalmente, o Windows SmartScreen pode avisar na primeira execução: clique em **Mais informações > Executar assim mesmo**.
+
+O ícone do app vem de `src-tauri/icons/source/app-icon.svg`. Para trocá-lo, edite o SVG e rode `npx tauri icon src-tauri/icons/source/app-icon.svg` (apague depois as pastas `android/` e `ios/` geradas).
+
 ## Roteiro do MVP 2D
 
 - [x] 1. Plano cartesiano com zoom, arraste e grade adaptativa

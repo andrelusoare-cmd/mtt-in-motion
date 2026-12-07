@@ -93,7 +93,7 @@ export function LessonLauncher() {
   return (
     <div className="lesson-launch">
       <button className={`btn ${lesson ? "" : "primary"}`} onClick={openLibrary} title="Roteiros de aula e listas de exercícios">
-        <GraduationCap size={16} /> Modo aula
+        <GraduationCap size={16} /> <span className="ll-label">Modo aula</span>
       </button>
       {lesson && (
         <button className="btn ghost icon" title={presenting ? "Sair da apresentação (Esc)" : "Apresentar em tela cheia"} onClick={() => setPresenting(!presenting)}>

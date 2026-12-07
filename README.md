@@ -37,6 +37,7 @@ O ícone do app vem de `src-tauri/icons/source/app-icon.svg`. Para trocá-lo, ed
 - [x] Interface nova: fórmulas formatadas, teclado matemático, exemplos prontos, raízes/vértice/interseções marcados no gráfico
 - [x] Tema escuro com tokens compartilhados (`src/theme/tokens.ts`)
 - [x] 4/5. Geometria plana e analítica: pontos, segmentos, retas, semirretas, circunferências, polígonos (livres e regulares), ponto médio, perpendicular, paralela, mediatriz, interseção, ângulos; equações, distâncias, áreas e perímetros ao vivo; desfazer/refazer
+- [x] Geometria espacial: pontos (clicando na grade ou por coordenadas), segmentos, retas e planos no espaço; ponto médio, paralelas, perpendiculares, projeção ortogonal e interseções; distâncias e ângulos entre pontos, retas e planos, com a posição relativa (paralelas, concorrentes, reversas...) e a fórmula usada
 - [ ] 6. Salvar e abrir construções
 - [x] Modo aula: roteiros passo a passo, apresentação em tela cheia e exercícios com resposta verificada
 
@@ -61,4 +62,5 @@ Para criar um roteiro novo, acrescente um `Lesson` em `src/modules/lesson/lesson
 - `src/modules/geometry/`: geometria plana
 - `src/modules/solids/`: sólidos 3D
 - `src/modules/lesson/`: modo aula (roteiros, exercícios, conferência de respostas, apresentação)
+- `src/modules/space/`: geometria espacial (pontos, retas e planos no espaço)
 - `src/plot/`: utilitários 2D compartilhados (viewport, grade, eixos)

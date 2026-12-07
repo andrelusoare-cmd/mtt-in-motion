@@ -1,0 +1,49 @@
+/* ---------- Laboratórios "Do 2D ao 3D" ---------- */
+.s-lab { flex: 1; display: flex; min-height: 0; }
+.s-lab[hidden] { display: none; }
+
+.l-switch { display: flex; gap: 2px; padding: 3px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+.l-switch button {
+  display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: none; background: none;
+  border-radius: 7px; color: var(--text-2); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.l-switch button:hover { color: var(--text); background: var(--surface2); }
+.l-switch button.on { color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+
+.l-expr { display: flex; flex-direction: column; gap: 6px; }
+.l-expr input {
+  width: 100%; height: 38px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border-strong);
+  background: var(--bg); outline: none; font-family: var(--math); font-size: 17px;
+}
+.l-expr input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.l-expr.error input { border-color: color-mix(in srgb, var(--danger) 60%, transparent); }
+.l-expr-preview { min-height: 24px; font-size: 15px; overflow-x: auto; scrollbar-width: none; }
+.l-expr-error { font-size: 12px; color: var(--danger); }
+
+.l-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.l-label { font-size: 12px; color: var(--text-3); margin-bottom: -6px; }
+.l-chips { display: flex; gap: 6px; }
+.l-note { font-size: 12px; color: var(--text-2); line-height: 1.5; margin: 0; }
+.l-note.warn { color: var(--danger); }
+.l-play { display: flex; align-items: flex-end; gap: 10px; }
+.l-play .s-slider { flex: 1; }
+.l-play .play { margin-bottom: 0; flex-shrink: 0; }
+
+.l-presets { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px; }
+.l-presets.tight { padding: 0; }
+.l-presets .s-chip { flex: 0 0 auto; padding: 0 10px; }
+
+.l-ramp {
+  height: 10px; border-radius: 99px;
+  background: linear-gradient(to right, var(--palette-0), var(--palette-4), var(--palette-2), var(--palette-3), var(--palette-1));
+}
+.l-ramp-labels { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); margin-top: -6px; font-variant-numeric: tabular-nums; }
+
+.l-conic-name { font-size: 18px; font-weight: 650; color: var(--palette-3); }
+.l-inset { width: 100%; height: auto; background: var(--plot-bg); border: 1px solid var(--border); border-radius: 10px; }
+.l-inset-axis { stroke: var(--plot-grid-major); stroke-width: 1.2; }
+.l-inset-label { fill: var(--text-3); font-size: 11px; font-style: italic; font-family: var(--math); }
+.l-inset-curve { fill: none; stroke: var(--palette-3); stroke-width: 2.4; stroke-linejoin: round; }
+.l-inset-dot { fill: var(--palette-3); }
+.l-eq { font-size: 16px; text-align: center; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+.l-facts { font-size: 12.5px; color: var(--text-2); }

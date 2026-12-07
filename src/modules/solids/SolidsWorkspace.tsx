@@ -6,7 +6,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { MathTex } from "../../components/MathTex";
 import { formatNumber } from "../../plot/renderer";
 import { ModuleActive, TopbarActions } from "../../shell/TopbarActions";
-import { useSceneHandler } from "../lesson/scene";
+import { onScene, useSceneHandler } from "../lesson/scene";
 import {
   buildModel, defaultValues, eulerCounts, fullName, measures, SOLIDS, solidInfo, type ParamDef, type SolidKind,
   type SolidModel,
@@ -15,6 +15,7 @@ import type { Section } from "./geometry";
 import { SolidScene, type Projection, type SectionConfig, type ViewMode, type ViewPreset } from "./SolidScene";
 import { SOLID_COLORS } from "./theme";
 import "./solids.css";
+import { LabSwitcher, LABS, type LabId } from "./labs/LabSwitcher";
 
 const ICONS: Record<SolidKind, LucideIcon> = {
   cubo: Box, paralelepipedo: Boxes, prisma: Hexagon, piramide: Pyramid, cilindro: Cylinder, cone: Cone, esfera: Globe,
@@ -42,7 +43,8 @@ const TILTS = [
 
 const UNIT: Record<string, string> = { "u": " u", "u²": " u²", "u³": " u³", "": "" };
 
-export function SolidsWorkspace() {
+/** Construtor de sólidos (cubo, prisma, cilindro...). */
+export function SolidsBuilder() {
   const active = useContext(ModuleActive);
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<SolidScene | null>(null);
@@ -437,3 +439,23 @@ function describeSection(kind: SolidKind, v: Record<string, number>, tilt: numbe
 
 const isIsosceles = (s: number[]) =>
   s.some((a, i) => Math.abs(a - s[(i + 1) % s.length]) < 1e-3 * Math.max(1, a));
+
+/** Aba Sólidos 3D: construtor de sólidos e os laboratórios "Do 2D ao 3D". */
+export function SolidsWorkspace() {
+  const active = useContext(ModuleActive);
+  const [lab, setLab] = useState<LabId>("solidos");
+  // O modo aula mostra sólidos no construtor
+  useEffect(() => onScene((s) => { if (s.module === "solids") setLab("solidos"); }), []);
+  return (
+    <>
+      <TopbarActions><LabSwitcher value={lab} onChange={setLab} /></TopbarActions>
+      {LABS.map(({ id, Component }) => (
+        <div key={id} className="s-lab" hidden={lab !== id}>
+          <ModuleActive.Provider value={active && lab === id}>
+            {id === "solidos" ? <SolidsBuilder /> : <Component />}
+          </ModuleActive.Provider>
+        </div>
+      ))}
+    </>
+  );
+}

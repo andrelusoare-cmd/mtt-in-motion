@@ -6,6 +6,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { MathTex } from "../../components/MathTex";
 import { formatNumber } from "../../plot/renderer";
 import { ModuleActive, TopbarActions } from "../../shell/TopbarActions";
+import { onScene, useSceneHandler } from "../lesson/scene";
 import {
   buildModel, defaultValues, eulerCounts, fullName, measures, SOLIDS, solidInfo, type ParamDef, type SolidKind,
   type SolidModel,
@@ -145,6 +146,18 @@ export function SolidsBuilder() {
     s.goToView(p);
     setView(p);
   };
+
+  // Modo aula: mostra o sólido, o modo e o corte pedidos pelo roteiro
+  useSceneHandler("solids", (s) => {
+    const m = s.mode ?? "solido";
+    setKind(s.kind);
+    setValues((all) => ({ ...all, [s.kind]: { ...defaultValues(s.kind), ...s.values } }));
+    setCutOn(!!s.cut && m !== "planificacao");
+    if (s.cut) setCut((c) => ({ ...c, ...s.cut }));
+    setAutoRotate(!!s.autoRotate);
+    chooseMode(m);
+    if (m !== "planificacao") goTo("perspectiva");
+  });
 
   const toggleProjection = () => {
     const next: Projection = projection === "perspectiva" ? "ortografica" : "perspectiva";
@@ -431,6 +444,8 @@ const isIsosceles = (s: number[]) =>
 export function SolidsWorkspace() {
   const active = useContext(ModuleActive);
   const [lab, setLab] = useState<LabId>("solidos");
+  // O modo aula mostra sólidos no construtor
+  useEffect(() => onScene((s) => { if (s.module === "solids") setLab("solidos"); }), []);
   return (
     <>
       <TopbarActions><LabSwitcher value={lab} onChange={setLab} /></TopbarActions>

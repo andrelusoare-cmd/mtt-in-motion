@@ -1,10 +1,12 @@
 import "@fontsource-variable/inter";
 import { Axis3d, Box, LineChart, Shapes } from "lucide-react";
-import { useState, type ComponentType } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { FunctionsWorkspace } from "./modules/functions/FunctionsWorkspace";
 import { GeometryWorkspace } from "./modules/geometry/GeometryWorkspace";
 import { SolidsWorkspace } from "./modules/solids/SolidsWorkspace";
 import { SpaceWorkspace } from "./modules/space/SpaceWorkspace";
+import { LessonLauncher, LessonLibrary, LessonPanel, LessonProvider, useLessonMode } from "./modules/lesson/LessonMode";
+import { onScene } from "./modules/lesson/scene";
 import { ModuleActive, TopbarSlot } from "./shell/TopbarActions";
 import "./styles.css";
 
@@ -18,11 +20,24 @@ const MODULES: { id: ModuleId; label: string; icon: ComponentType<{ size?: numbe
 ];
 
 export default function App() {
+  return (
+    <LessonProvider>
+      <Shell />
+    </LessonProvider>
+  );
+}
+
+function Shell() {
   const [active, setActive] = useState<ModuleId>("functions");
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const { presenting, showPanels, quiz } = useLessonMode();
+  const hidePanels = quiz || (presenting && !showPanels);
+
+  // O modo aula troca de aba quando um passo mostra algo em outro módulo
+  useEffect(() => onScene((s) => setActive(s.module)), []);
 
   return (
-    <div className="app">
+    <div className={`app ${presenting ? "presenting" : ""} ${hidePanels ? "no-panels" : ""}`}>
       <header className="topbar">
         <div className="brand">
           <div className="logo"><LineChart size={18} strokeWidth={2.4} /></div>
@@ -30,23 +45,28 @@ export default function App() {
         </div>
         <nav className="tabs">
           {MODULES.map(({ id, label, icon: Icon }) => (
-            <button key={id} className={`tab ${active === id ? "on" : ""}`} onClick={() => setActive(id)}>
+            <button key={id} title={label} className={`tab ${active === id ? "on" : ""}`} onClick={() => setActive(id)}>
               <Icon size={15} /> {label}
             </button>
           ))}
         </nav>
         <div className="top-actions" ref={setSlot} />
+        <LessonLauncher />
       </header>
-      <TopbarSlot.Provider value={slot}>
-        {/* Os módulos ficam montados para não perder o trabalho ao trocar de aba */}
-        {MODULES.map(({ id, Component }) => (
-          <div key={id} className="module" hidden={active !== id}>
-            <ModuleActive.Provider value={active === id}>
-              <Component />
-            </ModuleActive.Provider>
-          </div>
-        ))}
-      </TopbarSlot.Provider>
+      <div className="app-body">
+        <TopbarSlot.Provider value={slot}>
+          {/* Os módulos ficam montados para não perder o trabalho ao trocar de aba */}
+          {MODULES.map(({ id, Component }) => (
+            <div key={id} className="module" hidden={active !== id}>
+              <ModuleActive.Provider value={active === id}>
+                <Component />
+              </ModuleActive.Provider>
+            </div>
+          ))}
+        </TopbarSlot.Provider>
+        <LessonPanel />
+      </div>
+      <LessonLibrary />
     </div>
   );
 }

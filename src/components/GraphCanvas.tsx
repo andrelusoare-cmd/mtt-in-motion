@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { NotablePoint } from "../plot/analysis";
-import { drawScene, formatPoint, LIGHT, type Curve, type MarkedPoint } from "../plot/renderer";
+import { drawScene, formatPoint, PLOT_THEME, type Curve, type MarkedPoint } from "../plot/renderer";
 import { pan, toMathX, toMathY, toScreenX, toScreenY, zoomAt, type Viewport } from "../plot/viewport";
 
 interface Props {
@@ -74,7 +74,7 @@ export function GraphCanvas({ curves, notable, viewport, showGrid, onViewportCha
     canvas.style.height = `${viewport.height}px`;
     const ctx = canvas.getContext("2d")!;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const id = requestAnimationFrame(() => drawScene(ctx, viewport, curves, points, { showGrid, theme: LIGHT }));
+    const id = requestAnimationFrame(() => drawScene(ctx, viewport, curves, points, { showGrid, theme: PLOT_THEME }));
     return () => cancelAnimationFrame(id);
   }, [viewport, curves, points, showGrid]);
 

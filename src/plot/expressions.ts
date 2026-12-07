@@ -1,3 +1,4 @@
+import { theme } from "../theme/tokens";
 import { parse, type EvalFunction, type MathNode } from "mathjs";
 
 export type LineStyle = "solid" | "dashed";
@@ -111,7 +112,7 @@ export function compileExpression(text: string): CompiledExpression {
   }
 }
 
-export const PALETTE = ["#4f46e5", "#e11d48", "#059669", "#d97706", "#0891b2", "#9333ea", "#db2777", "#475569"];
+export const PALETTE: readonly string[] = theme.palette;
 
 export interface Example {
   title: string;

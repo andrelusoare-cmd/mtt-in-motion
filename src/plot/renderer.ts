@@ -1,3 +1,4 @@
+import { theme } from "../theme/tokens";
 import type { NotablePoint } from "./analysis";
 import { formatTick, niceStep, toMathX, toScreenX, toScreenY, type Viewport } from "./viewport";
 
@@ -32,7 +33,13 @@ export interface Theme {
   label: string;
 }
 
-export const LIGHT: Theme = { bg: "#ffffff", minor: "#f1f3f8", major: "#e0e5ee", axis: "#1e293b", label: "#64748b" };
+export const PLOT_THEME: Theme = {
+  bg: theme.plot.bg,
+  minor: theme.plot.gridMinor,
+  major: theme.plot.gridMajor,
+  axis: theme.plot.axis,
+  label: theme.plot.label,
+};
 
 export function drawScene(
   ctx: CanvasRenderingContext2D,
@@ -42,16 +49,26 @@ export function drawScene(
   opts: SceneOptions,
 ) {
   const t = opts.theme;
-  ctx.fillStyle = t.bg;
-  ctx.fillRect(0, 0, v.width, v.height);
-  if (opts.showGrid) drawGrid(ctx, v, t);
-  drawAxes(ctx, v, t);
+  drawPlane(ctx, v, { showGrid: opts.showGrid, showAxes: true, theme: t });
   // Curvas não selecionadas primeiro, a selecionada por cima
   for (const c of curves) if (!c.selected) drawFunction(ctx, v, c);
   for (const c of curves) if (c.selected) drawFunction(ctx, v, c);
   for (const p of points) drawPoint(ctx, v, p);
   const active = points.find((p) => p.active && p.label);
   if (active) drawTooltip(ctx, v, active);
+}
+
+/** Fundo, grade e eixos: base comum para Funções e Geometria. */
+export function drawPlane(
+  ctx: CanvasRenderingContext2D,
+  v: Viewport,
+  opts: { showGrid: boolean; showAxes: boolean; theme?: Theme },
+) {
+  const t = opts.theme ?? PLOT_THEME;
+  ctx.fillStyle = t.bg;
+  ctx.fillRect(0, 0, v.width, v.height);
+  if (opts.showGrid) drawGrid(ctx, v, t);
+  if (opts.showAxes) drawAxes(ctx, v, t);
 }
 
 function drawGrid(ctx: CanvasRenderingContext2D, v: Viewport, t: Theme) {
@@ -151,7 +168,7 @@ function drawFunction(ctx: CanvasRenderingContext2D, v: Viewport, c: Curve) {
   ctx.lineWidth = c.selected ? 3.5 : 2.5;
   ctx.lineJoin = "round"; ctx.lineCap = "round";
   if (c.dashed) ctx.setLineDash([10, 8]);
-  if (c.selected) { ctx.shadowColor = c.color + "55"; ctx.shadowBlur = 8; }
+  if (c.selected) { ctx.shadowColor = c.color + "99"; ctx.shadowBlur = 12; }
   ctx.beginPath();
   let pen = false, prevPy = 0;
   const jump = v.height * 2;
@@ -178,14 +195,14 @@ function drawPoint(ctx: CanvasRenderingContext2D, v: Viewport, p: MarkedPoint) {
     ctx.fillStyle = p.color + "33";
     ctx.beginPath(); ctx.arc(sx, sy, r + 6, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.fillStyle = p.kind === "rastro" ? p.color : "#ffffff";
+  ctx.fillStyle = p.kind === "rastro" ? p.color : theme.plot.bg;
   ctx.strokeStyle = p.color;
   ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.restore();
 }
 
-function drawTooltip(ctx: CanvasRenderingContext2D, v: Viewport, p: MarkedPoint) {
+export function drawTooltip(ctx: CanvasRenderingContext2D, v: Viewport, p: MarkedPoint) {
   const sx = toScreenX(v, p.x), sy = toScreenY(v, p.y);
   const title = p.kind && p.kind !== "rastro" ? p.kind[0].toUpperCase() + p.kind.slice(1) : "";
   ctx.save();
@@ -197,25 +214,25 @@ function drawTooltip(ctx: CanvasRenderingContext2D, v: Viewport, p: MarkedPoint)
   let bx = sx + 14, by = sy - h - 12;
   if (bx + w > v.width - 8) bx = sx - w - 14;
   if (by < 8) by = sy + 14;
-  ctx.shadowColor = "rgba(15,23,42,0.18)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4;
-  ctx.fillStyle = "#ffffff";
+  ctx.shadowColor = "rgba(0,0,0,0.5)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+  ctx.fillStyle = theme.plot.tooltipBg;
   roundRect(ctx, bx, by, w, h, 8); ctx.fill();
   ctx.shadowColor = "transparent";
-  ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1; ctx.stroke();
+  ctx.strokeStyle = theme.plot.tooltipBorder; ctx.lineWidth = 1; ctx.stroke();
   ctx.fillStyle = p.color;
   ctx.fillRect(bx, by + 8, 3, h - 16);
   ctx.textAlign = "left"; ctx.textBaseline = "top";
   if (title) {
-    ctx.fillStyle = "#64748b";
+    ctx.fillStyle = theme.text3;
     ctx.fillText(title, bx + 11, by + 7);
   }
   ctx.font = "600 13px 'Inter Variable', system-ui, sans-serif";
-  ctx.fillStyle = "#0f172a";
+  ctx.fillStyle = theme.text;
   ctx.fillText(p.label!, bx + 11, by + (title ? 23 : 7));
   ctx.restore();
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);

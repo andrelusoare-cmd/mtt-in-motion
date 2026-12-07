@@ -21,6 +21,15 @@ npm run tauri build   # gera o instalador
 - [x] 2. Várias funções com cores e visibilidade (notação brasileira: `sen`, `tg`, `x²`, vírgula decimal)
 - [x] 3. Parâmetros com sliders animáveis
 - [x] Interface nova: fórmulas formatadas, teclado matemático, exemplos prontos, raízes/vértice/interseções marcados no gráfico
-- [ ] 4. Geometria analítica: pontos, retas, circunferências, cônicas, interseções
-- [ ] 5. Geometria plana: polígonos arrastáveis com medidas
+- [x] Tema escuro com tokens compartilhados (`src/theme/tokens.ts`)
+- [x] 4/5. Geometria plana e analítica: pontos, segmentos, retas, semirretas, circunferências, polígonos (livres e regulares), ponto médio, perpendicular, paralela, mediatriz, interseção, ângulos; equações, distâncias, áreas e perímetros ao vivo; desfazer/refazer
 - [ ] 6. Salvar e abrir construções
+
+## Estrutura
+
+- `src/App.tsx`: casca do app (barra superior e abas)
+- `src/theme/tokens.ts`: cores do tema escuro, usadas pelo CSS, pelo Canvas 2D e pela cena 3D
+- `src/modules/functions/`: plotador de funções
+- `src/modules/geometry/`: geometria plana
+- `src/modules/solids/`: sólidos 3D
+- `src/plot/`: utilitários 2D compartilhados (viewport, grade, eixos)

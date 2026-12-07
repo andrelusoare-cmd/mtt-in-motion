@@ -1,0 +1,71 @@
+/* ---------- Paleta de ferramentas ---------- */
+.tool-palette {
+  position: absolute; left: 50%; top: 14px; transform: translateX(-50%);
+  display: flex; align-items: center; padding: 5px; gap: 2px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(10px);
+  border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow);
+}
+.tool-group { display: flex; align-items: center; gap: 2px; }
+.tool-sep { width: 1px; height: 24px; background: var(--border); margin: 0 5px; }
+.tool {
+  position: relative; width: 40px; height: 40px; display: grid; place-items: center; border: none;
+  background: none; border-radius: 10px; color: var(--text-2); cursor: pointer; transition: background 0.1s, color 0.1s;
+}
+.tool:hover { background: var(--surface3); color: var(--text); }
+.tool.on { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.tool[data-tip]:hover::after {
+  content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  white-space: nowrap; padding: 5px 9px; border-radius: 7px; font-size: 12px; font-weight: 500;
+  background: var(--surface3); color: var(--text); border: 1px solid var(--border-strong); box-shadow: var(--shadow);
+  pointer-events: none; z-index: 20;
+}
+
+/* ---------- Instrução do passo ---------- */
+.step-hint {
+  position: absolute; left: 50%; top: 72px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; max-width: calc(100% - 140px); white-space: nowrap;
+  background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(10px);
+  border: 1px solid var(--border); border-radius: 10px; font-size: 13px; box-shadow: var(--shadow);
+}
+.step-hint.warn { border-color: color-mix(in srgb, var(--danger) 55%, var(--surface)); }
+.step-hint.warn .step-text { color: var(--danger); }
+.step-tool { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.step-text { color: var(--text-2); }
+.stepper { display: flex; align-items: center; gap: 6px; color: var(--text-2); white-space: nowrap; }
+.stepper b { color: var(--text); min-width: 16px; text-align: center; }
+.stepper button, .step-cancel {
+  height: 24px; min-width: 24px; display: grid; place-items: center; border: 1px solid var(--border);
+  background: var(--surface2); border-radius: 6px; cursor: pointer; color: var(--text);
+}
+.step-cancel { padding: 0 10px; font-size: 12px; }
+.stepper button:hover, .step-cancel:hover { border-color: var(--accent); }
+
+/* ---------- Lista de objetos ---------- */
+.geo-list { list-style: none; margin: 0; padding: 0 10px 16px; display: flex; flex-direction: column; gap: 6px; }
+.geo-item {
+  position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 10px 6px 10px 10px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+.geo-item:hover, .geo-item.hover { border-color: var(--border-strong); }
+.geo-item.selected { border-color: color-mix(in srgb, var(--c) 55%, var(--surface)); background: color-mix(in srgb, var(--c) 6%, var(--surface)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 14%, transparent); }
+.geo-item.undef { opacity: 0.6; }
+.geo-item:hover .card-actions, .geo-item.selected .card-actions { opacity: 1; }
+.geo-main { flex: 1; min-width: 0; }
+.geo-title { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+.geo-label {
+  font-family: var(--math); font-style: italic; font-weight: 600; font-size: 15px; color: var(--c);
+  min-width: 18px;
+}
+.geo-tex { margin-top: 4px; font-size: 15px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.geo-item .facts { margin-top: 6px; }
+.empty { margin: 4px 16px 12px; padding: 16px; border: 1.5px dashed var(--border-strong); border-radius: var(--radius); color: var(--text-2); font-size: 13px; line-height: 1.5; }
+.empty p { margin: 0 0 6px; }
+kbd {
+  font-family: inherit; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 4px;
+  background: var(--surface3); border: 1px solid var(--border-strong); color: var(--text);
+}
+.btn.icon { width: 34px; padding: 0; justify-content: center; }
+.btn:disabled { opacity: 0.35; cursor: default; }
+.geo-tex.compact { margin-top: 3px; }
+.geo-item:has(.compact) { padding-top: 7px; padding-bottom: 7px; }

@@ -25,7 +25,10 @@ export interface FunctionsScene {
 
 export interface GeometryScene {
   module: "geometry";
-  build: () => GeoObject[];
+  /** Monta os objetos (roteiros escritos no código). */
+  build?: () => GeoObject[];
+  /** Objetos prontos (roteiros do editor, que precisam virar JSON). */
+  objects?: GeoObject[];
   /** Mostra os comprimentos dos lados. */
   measures?: boolean;
   view?: View2D;
@@ -59,16 +62,37 @@ export interface StatsScene {
   speed?: number;
 }
 
-export type Scene = FunctionsScene | GeometryScene | SolidsScene | StatsScene;
-export type ModuleId = Scene["module"];
+/**
+ * Cena capturada pelo editor de roteiros: o estado completo de uma aba,
+ * no mesmo formato do arquivo .mtt (funciona em todas as abas, inclusive
+ * Geometria espacial, Resolver e os laboratórios de sólidos).
+ */
+export interface SnapshotScene {
+  module: AnyModule;
+  snapshot: unknown;
+}
+
+export type AnyModule = "functions" | "geometry" | "solids" | "space" | "solver" | "stats";
+
+export type ModuleScene = FunctionsScene | GeometryScene | SolidsScene | StatsScene;
+export type Scene = ModuleScene | SnapshotScene;
+export type ModuleId = ModuleScene["module"];
+
+export const isSnapshot = (s: Scene): s is SnapshotScene => "snapshot" in s;
 
 type Handler = (s: Scene) => void;
-const handlers = new Map<ModuleId, Handler>();
+const handlers = new Map<ModuleId, (s: ModuleScene) => void>();
 const listeners = new Set<Handler>();
+let snapshotLoader: ((module: AnyModule, data: unknown) => void) | null = null;
+
+/** A casca do app ensina como carregar um estado salvo em qualquer aba. */
+export function setSnapshotLoader(fn: typeof snapshotLoader) { snapshotLoader = fn; }
 
 /** Mostra a cena no módulo certo (e avisa a casca para trocar de aba). */
 export function showScene(s: Scene) {
-  handlers.get(s.module)?.(s);
+  if (isSnapshot(s)) {
+    try { snapshotLoader?.(s.module, s.snapshot); } catch (e) { console.warn("Cena capturada inválida", e); }
+  } else handlers.get(s.module)?.(s);
   listeners.forEach((l) => l(s));
 }
 
@@ -79,11 +103,11 @@ export function onScene(l: Handler) {
 }
 
 /** Registra o tratador de cenas de um módulo. A função pode mudar a cada render. */
-export function useSceneHandler<M extends ModuleId>(module: M, fn: (s: Extract<Scene, { module: M }>) => void) {
+export function useSceneHandler<M extends ModuleId>(module: M, fn: (s: Extract<ModuleScene, { module: M }>) => void) {
   const ref = useRef(fn);
   ref.current = fn;
   useEffect(() => {
-    const h: Handler = (s) => ref.current(s as Extract<Scene, { module: M }>);
+    const h = (s: ModuleScene) => ref.current(s as Extract<ModuleScene, { module: M }>);
     handlers.set(module, h);
     return () => { if (handlers.get(module) === h) handlers.delete(module); };
   }, [module]);

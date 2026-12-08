@@ -106,13 +106,28 @@ export function texToText(tex: string): string {
   return seq().replace(/\s+/g, " ").replace(/\s([,.;)])/g, "$1").trim();
 }
 
+export interface RichPart { kind: "text" | "bold" | "math"; value: string }
+
+const ESC = "\u0001";
+/**
+ * Divide o texto do roteiro em trechos: $fórmula$, **negrito** e texto normal.
+ * "\$" é um cifrão de verdade (R\$ 30), não o começo de uma fórmula.
+ */
+export function splitRich(text: string): RichPart[] {
+  const back = (v: string, to: string) => v.split(ESC).join(to);
+  return text.replace(/\\\$/g, ESC).split(/(\$[^$]+\$|\*\*[^*]+\*\*)/g).filter(Boolean).map((p): RichPart =>
+    p.length > 1 && p.startsWith("$") && p.endsWith("$") ? { kind: "math", value: back(p.slice(1, -1), "\\$") }
+      : p.length > 4 && p.startsWith("**") && p.endsWith("**") ? { kind: "bold", value: back(p.slice(2, -2), "$") }
+      : { kind: "text", value: back(p, "$") },
+  );
+}
+
 /** Divide o texto do roteiro em trechos (normal, negrito, fórmula). */
 export function parseRich(text: string): Run[] {
-  const parts = text.split(/(\$[^$]+\$|\*\*[^*]+\*\*)/g).filter(Boolean);
-  return parts.map((p) =>
-    p.startsWith("$") && p.endsWith("$") && p.length > 1 ? { text: texToText(p.slice(1, -1)), math: true }
-      : p.startsWith("**") && p.endsWith("**") ? { text: p.slice(2, -2), bold: true }
-      : { text: p },
+  return splitRich(text).map((p) =>
+    p.kind === "math" ? { text: texToText(p.value), math: true }
+      : p.kind === "bold" ? { text: p.value, bold: true }
+      : { text: p.value },
   );
 }
 

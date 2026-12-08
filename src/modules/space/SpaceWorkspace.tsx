@@ -5,12 +5,15 @@ import {
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { MathTex } from "../../components/MathTex";
 import { Popover } from "../../components/Popover";
+import { bool, isObj, num, str, useDocument } from "../../shell/documents";
+import { inkColor } from "../../shell/exportStyles";
+import { readView } from "../../shell/sceneExport";
 import { ModuleActive, TopbarActions } from "../../shell/TopbarActions";
 import { theme } from "../../theme/tokens";
 import { describe } from "./describe";
 import { COLORS, SPACE_EXAMPLES } from "./examples";
 import {
-  add as vadd, freeAncestors, isLinearType, isMeasureType, isPlaneType, isPointType, nextLabel, resolveAll, sub,
+  add as vadd, deps, freeAncestors, isLinearType, LINEAR_TYPES, MEASURE_TYPES, PLANE_TYPES, POINT_TYPES, isMeasureType, isPlaneType, isPointType, nextLabel, resolveAll, sub,
   v3, withDependents, type Geom, type SpaceObject, type SpaceType, type V3,
 } from "./model";
 import { SpaceScene, type Preview } from "./SpaceScene";
@@ -389,6 +392,29 @@ export function SpaceWorkspace() {
   const updateObj = (id: string, patch: Partial<SpaceObject>) =>
     commit((l) => l.map((o) => (o.id === id ? ({ ...o, ...patch } as SpaceObject) : o)));
 
+  // ---------- Salvar / abrir / exportar ----------
+  useDocument("space", {
+    suggestedName: () => "geometria-espacial",
+    serialize: () => ({ objects, workZ, options: opts, camera: sceneRef.current?.getCamera() ?? null }),
+    load: (data) => {
+      if (!isObj(data) || !Array.isArray(data.objects)) throw new Error("O arquivo de geometria espacial está incompleto.");
+      const loaded = parseSpaceObjects(data.objects);
+      for (const o of loaded) { const m = /^s(\d+)$/.exec(o.id); if (m) uid = Math.max(uid, Number(m[1]) + 1); }
+      const o = isObj(data.options) ? data.options : {};
+      commit(loaded);
+      setTool("move"); setSelected(null); setHovered(null);
+      setWorkZ(Math.round(Math.min(20, Math.max(-20, num(data.workZ, 0)))));
+      setOpts({ grid: bool(o.grid, true), axes: bool(o.axes, true), snap: bool(o.snap, true), drops: bool(o.drops, true), spin: false });
+      const view = readView(data.camera);
+      if (view) sceneRef.current?.setCamera(view);
+    },
+    imageSize: () => ({ width: hostRef.current?.clientWidth ?? 1, height: hostRef.current?.clientHeight ?? 1 }),
+    renderCanvas: (o) => sceneRef.current!.snapshot({
+      objects: objects.map((x) => ({ ...x, color: inkColor(o.style, x.color) })),
+      resolved, hovered: null, selected: null, picked: [], preview: null, cursor: null, workZ, showDrops: opts.drops,
+    }, o.scale, o.style),
+  });
+
   const loadExample = (i: number) => {
     commit(SPACE_EXAMPLES[i].build());
     setTool("move"); setSelected(null); setExamplesOpen(false); setWorkZ(0);
@@ -601,4 +627,29 @@ export function SpaceWorkspace() {
       </div>
     </>
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Leitura de arquivos                                                 */
+/* ------------------------------------------------------------------ */
+
+const SPACE_TYPES: SpaceType[] = [...POINT_TYPES, ...LINEAR_TYPES, ...PLANE_TYPES, ...MEASURE_TYPES];
+
+/** Confere os objetos vindos de um arquivo (tipos conhecidos e referências válidas). */
+function parseSpaceObjects(raw: unknown[]): SpaceObject[] {
+  const out: SpaceObject[] = [];
+  const ids = new Set<string>();
+  for (const r of raw) {
+    if (!isObj(r) || typeof r.id !== "string" || ids.has(r.id) || !SPACE_TYPES.includes(r.type as SpaceType)) {
+      throw new Error("O arquivo de geometria espacial tem um objeto que não foi reconhecido.");
+    }
+    const o = { ...r, label: str(r.label, ""), color: str(r.color, theme.palette[0]), visible: bool(r.visible, true) } as SpaceObject;
+    if (o.type === "point" && ![o.x, o.y, o.z].every((v) => Number.isFinite(v))) throw new Error(`O ponto ${o.label} não tem coordenadas válidas.`);
+    ids.add(o.id);
+    out.push(o);
+  }
+  for (const o of out) {
+    if (deps(o).some((d) => typeof d !== "string" || !ids.has(d))) throw new Error(`O objeto ${o.label || o.id} depende de algo que não está no arquivo.`);
+  }
+  return out;
 }

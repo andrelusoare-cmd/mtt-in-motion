@@ -27,14 +27,26 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export function FileMenu({ active, onActivate }: { active: ModuleId; onActivate: (id: ModuleId) => void }) {
   const registry = useContext(DocumentRegistry);
   const [open, setOpen] = useState(false);
-  const [files, setFiles] = useState<Partial<Record<ModuleId, OpenFile>>>({});
+  // Arquivo aberto em cada aba (e em cada laboratório da aba Sólidos)
+  const [files, setFiles] = useState<Record<string, OpenFile>>({});
+  const [variant, setVariant] = useState("");
   const [dirty, setDirty] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState<Toast>(null);
   const toastTimer = useRef(0);
 
   const doc = useCallback((id: ModuleId = active): DocumentHandler | null => registry.get(id)?.current ?? null, [registry, active]);
-  const current = files[active];
+  const keyOf = (id: ModuleId) => `${id}:${registry.get(id)?.current?.variant?.() ?? ""}`;
+  const activeKey = `${active}:${variant}`;
+  const current = files[activeKey];
+
+  // Acompanha a troca de laboratório (o arquivo mostrado muda junto)
+  useEffect(() => {
+    const read = () => setVariant(registry.get(active)?.current?.variant?.() ?? "");
+    read();
+    const id = window.setInterval(read, 300);
+    return () => clearInterval(id);
+  }, [registry, active]);
 
   const notify = useCallback((t: Toast) => {
     setToast(t);
@@ -78,7 +90,7 @@ export function FileMenu({ active, onActivate }: { active: ModuleId; onActivate:
         if (!saved) return;
         ({ name, target } = saved);
       }
-      setFiles((f) => ({ ...f, [active]: { name, target, snapshot: JSON.stringify(data) } }));
+      setFiles((f) => ({ ...f, [keyOf(active)]: { name, target, snapshot: JSON.stringify(data) } }));
       notify({ text: target.kind === "download" ? `Arquivo ${name} baixado.` : `Salvo em ${name}` });
     } catch (e) {
       notify({ text: `Não foi possível salvar: ${errorText(e)}`, error: true });
@@ -98,7 +110,7 @@ export function FileMenu({ active, onActivate }: { active: ModuleId; onActivate:
       // Guarda o estado já normalizado pelo módulo, depois que ele for renderizado
       setTimeout(() => {
         const fresh = doc(file.module) ?? d; // o handler do render novo, que já enxerga o estado carregado
-        setFiles((f) => ({ ...f, [file.module]: { name: res.name, target: res.target, snapshot: snapshotOf(fresh) } }));
+        setFiles((f) => ({ ...f, [keyOf(file.module)]: { name: res.name, target: res.target, snapshot: snapshotOf(fresh) } }));
       }, 80);
       notify({ text: file.module === active ? `Aberto: ${res.name}` : `Aberto em ${MODULE_NAMES[file.module]}: ${res.name}` });
     } catch (e) {

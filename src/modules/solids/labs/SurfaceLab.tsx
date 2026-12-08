@@ -8,6 +8,8 @@ import { MathTex } from "../../../components/MathTex";
 import { theme } from "../../../theme/tokens";
 import { LAB_COLORS, lineMaterial, segmentLines } from "./LabScene";
 import { compileXY } from "./mathExpr";
+import { bool, isObj, num, str } from "../../../shell/documents";
+import { labSceneDoc, useLabDocument } from "./labDocs";
 import { ExprField, fmt, LabToolbar, Slider, useLabScene } from "./ui";
 
 const PRESETS = [
@@ -31,6 +33,8 @@ function ramp(t: number, out: THREE.Color) {
 
 const RES = 90;
 const LEVELS = 12;
+
+const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
 export function SurfaceLab() {
   const { hostRef, scene } = useLabScene();
@@ -98,6 +102,28 @@ export function SurfaceLab() {
     scene.grid.visible = !showFloor;
     scene.setContent(...buildSurface(data.z, data.min, data.max, R, floor, zScale, { showMesh, showContours, showFloor }));
   }, [scene, data, R, zScale, showMesh, showContours, showFloor]);
+
+  // ---------- Salvar / abrir / exportar ----------
+  const doc = labSceneDoc(scene, hostRef.current);
+  useLabDocument("superficies", {
+    suggestedName: () => "superficie",
+    serialize: () => ({ text, R, params, showMesh, showContours, showFloor, autoScale, camera: doc.camera() }),
+    load: (d) => {
+      if (!isObj(d)) throw new Error("O arquivo do laboratório de superfícies está incompleto.");
+      const ps: Record<string, number> = {};
+      if (isObj(d.params)) for (const [k, v] of Object.entries(d.params)) if (typeof v === "number" && Number.isFinite(v)) ps[k] = clamp(v, -5, 5);
+      setText(str(d.text, PRESETS[2].f));
+      setR(clamp(num(d.R, 4), 1, 10));
+      setParams(ps);
+      setShowMesh(bool(d.showMesh, true));
+      setShowContours(bool(d.showContours, true));
+      setShowFloor(bool(d.showFloor, true));
+      setAutoScale(bool(d.autoScale, true));
+      doc.restoreCamera(d.camera);
+    },
+    imageSize: doc.imageSize,
+    renderCanvas: doc.renderCanvas,
+  });
 
   return (
     <div className="workspace solids">

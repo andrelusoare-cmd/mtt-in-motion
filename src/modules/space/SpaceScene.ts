@@ -10,6 +10,7 @@ import { Line2 } from "three/examples/jsm/lines/Line2.js";
 import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
+import { registerLiveCanvas } from "../../shell/video/liveCanvas";
 import { formatNumber } from "../../plot/renderer";
 import { theme } from "../../theme/tokens";
 import {
@@ -83,6 +84,10 @@ export class SpaceScene {
     const le = this.labels.domElement;
     le.className = "sp-labels";
     container.appendChild(le);
+    registerLiveCanvas(this.renderer.domElement, {
+      render: () => this.renderer.render(this.scene, this.camera),
+      labels: () => le.querySelectorAll<HTMLElement>(".sp-label"),
+    });
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;

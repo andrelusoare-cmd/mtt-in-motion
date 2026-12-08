@@ -64,10 +64,23 @@ Menu **Arquivo** na barra superior, válido para Funções, Geometria plana e S�
 
 No app desktop são usadas as janelas nativas do sistema (plugins `dialog` e `fs` do Tauri). No navegador, a File System Access API ou um download comum.
 
+## Vídeos para Reels, Shorts e TikTok
+
+**Arquivo → Gravar vídeo vertical…** grava a aba atual em MP4 (H.264) vertical, 1080 × 1920 ou 720 × 1280, a 30 quadros por segundo, pronto para postar.
+
+- O quadro tem a marca no topo, uma linha de contexto, o título, a cena num cartão, a barra de passos (no modo aula) e a legenda. Fórmulas entre `$...$` e **negrito** funcionam na legenda.
+- Títulos, legenda e cena ficam fora das faixas que as redes cobrem com botões e a descrição (a prévia mostra a faixa de baixo hachurada).
+- Depois de apertar **Gravar**, a pessoa usa o app normalmente: sliders animados, rotação do sólido, planificação, passos do roteiro. A pílula embaixo mostra o tempo e tem **Parar e salvar** (Ctrl+Shift+Espaço) e **Descartar**.
+- Com um roteiro do modo aula aberto, título e legenda vêm do passo atual. A opção **Gravar o roteiro inteiro sozinho** avança os passos com o tempo de leitura de cada um; nos exercícios mostra o enunciado com “Pause e tente resolver” e depois a resolução.
+- Enquadramento **Preencher** (recorta as laterais da tela larga) ou **Mostrar tudo**; cores **Escuro** ou **Claro**; duração livre ou 15, 30 e 60 s.
+- Funções e Geometria plana são redesenhadas em alta resolução; Sólidos 3D renderiza a cena na resolução do vídeo; Geometria espacial e os laboratórios copiam o canvas da tela (com os rótulos).
+- A gravação usa WebCodecs + [Mediabunny](https://mediabunny.dev) (carregado só na hora de gravar). Sem WebCodecs, cai para o MediaRecorder (MP4 ou, em último caso, WebM). Mantenha a janela visível durante a gravação: com ela minimizada o sistema pausa a animação.
+
 ## Estrutura
 
 - `src/App.tsx`: casca do app (barra superior e abas)
 - `src/shell/`: menu Arquivo, formato `.mtt`, exportação de imagens (`svgContext.ts` grava SVG a partir dos mesmos desenhos do Canvas)
+- `src/shell/video/`: vídeo vertical (layout do quadro, legendas com fórmulas, captura dos módulos, codificação MP4)
 - `src/theme/tokens.ts`: cores do tema escuro, usadas pelo CSS, pelo Canvas 2D e pela cena 3D
 - `src/modules/functions/`: plotador de funções
 - `src/modules/geometry/`: geometria plana

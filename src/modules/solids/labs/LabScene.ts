@@ -11,6 +11,7 @@ import { Line2 } from "three/examples/jsm/lines/Line2.js";
 import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
 import { theme } from "../../../theme/tokens";
 import { THEME3D } from "../theme";
+import { registerLiveCanvas } from "../../../shell/video/liveCanvas";
 
 const FOV = 38;
 
@@ -100,6 +101,7 @@ export class LabScene {
     this.renderer.localClippingEnabled = true;
     this.renderer.setClearColor(0x000000, 0);
     container.appendChild(this.renderer.domElement);
+    registerLiveCanvas(this.renderer.domElement, { render: () => this.renderer.render(this.scene, this.camera) });
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;

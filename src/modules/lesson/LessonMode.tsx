@@ -9,6 +9,7 @@ import { check, type Verdict } from "./answer";
 import { genById, newSeed, rng, type Area, type Exercise } from "./exercises";
 import { AREA_LABEL, buildList, LESSONS, LISTS, type Lesson, type ListDef, type Step } from "./lessons";
 import { showScene, type Scene } from "./scene";
+import { handleLessonCommands, publishLesson, type LessonCommand } from "../../shell/video/lessonBus";
 import "./lesson.css";
 
 /* ------------------------------------------------------------------ */
@@ -314,6 +315,45 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const ex = exercises.get(index);
   const st = states[index];
   const patch = (p: Partial<ExState>) => setStates((s) => ({ ...s, [index]: { ...s[index], ...p } }));
+
+
+  // Publica o passo atual para as legendas do vídeo (Reels/Shorts)
+  useEffect(() => {
+    const opts = ex?.answer.type === "choice" ? ex.answer.options : undefined;
+    publishLesson({
+      lessonTitle: lesson.title,
+      area: AREA_LABEL[lesson.area],
+      index, total, done,
+      steps: lesson.steps.map((s, i) => {
+        const e = exercises.get(i);
+        const choices = e?.answer.type === "choice" ? e.answer.options : [];
+        return e
+          ? { title: s.title, exercise: true, text: [...e.prompt, ...choices], solution: e.solution }
+          : { title: s.title, exercise: false, text: [s.title, ...(s.text ?? [])] };
+      }),
+      step: done ? null : {
+        title: step.title,
+        text: step.text ?? [],
+        exercise: ex && st ? { prompt: ex.prompt, options: opts, solution: ex.solution, revealed: st.solved || st.revealed } : undefined,
+      },
+    });
+  }, [lesson, exercises, index, total, done, step, ex, st]);
+  useEffect(() => () => publishLesson(null), []);
+
+  // Comandos do gravador quando ele conduz o roteiro sozinho
+  const commandRef = useRef<(c: LessonCommand) => void>(() => {});
+  commandRef.current = (c) => {
+    if (c.type === "goto") { setDone(false); setIndex(Math.max(0, Math.min(total - 1, c.index))); }
+    else if (c.type === "finish") setDone(true);
+    else if (c.type === "reveal" && ex && st && !st.solved && !st.revealed) {
+      patch({ revealed: true });
+      if (ex.reveal) showScene(ex.reveal);
+    }
+  };
+  useEffect(() => {
+    handleLessonCommands((c) => commandRef.current(c));
+    return () => handleLessonCommands(null);
+  }, []);
 
   const exIdx = lesson.steps.map((s, i) => (s.exercise ? i : -1)).filter((i) => i >= 0);
   const solved = exIdx.filter((i) => states[i]?.solved).length;

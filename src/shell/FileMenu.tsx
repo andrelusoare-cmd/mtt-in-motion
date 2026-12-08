@@ -1,10 +1,11 @@
-import { Check, ChevronDown, Copy, Download, FileDown, FileText, FolderOpen, Image as ImageIcon, Save, X } from "lucide-react";
+import { Check, ChevronDown, Clapperboard, Copy, Download, FileDown, FileText, FolderOpen, Image as ImageIcon, Save, X } from "lucide-react";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Popover } from "../components/Popover";
 import { decodeFile, DocumentRegistry, encodeFile, FILE_EXT, MODULE_NAMES, type DocumentHandler, type ImageOptions, type ModuleId } from "./documents";
 import { renderPng, renderSvg } from "./exportImage";
 import { EXPORT_STYLES, type ExportStyle } from "./exportStyles";
 import { copyImage, openText, saveAs, writeTo, type FileFilter, type FileTarget } from "./fileio";
+import { VideoRecorder } from "./video/VideoRecorder";
 import "./shell.css";
 
 const MTT_FILTER: FileFilter = { name: "Construção do MTT in Motion", extensions: [FILE_EXT], mime: "application/json" };
@@ -25,6 +26,7 @@ const stripExt = (name: string) => name.replace(/\.[^.]+$/, "");
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function FileMenu({ active, onActivate }: { active: ModuleId; onActivate: (id: ModuleId) => void }) {
+  const [videoOpen, setVideoOpen] = useState(false);
   const registry = useContext(DocumentRegistry);
   const [open, setOpen] = useState(false);
   const [files, setFiles] = useState<Partial<Record<ModuleId, OpenFile>>>({});
@@ -146,6 +148,10 @@ export function FileMenu({ active, onActivate }: { active: ModuleId; onActivate:
           <div className="menu-sep" />
           <button className="menu-item" onClick={() => { setOpen(false); if (activeDoc()) setExporting(true); }}><ImageIcon size={15} /> Exportar imagem… <kbd>Ctrl+E</kbd></button>
           <button className="menu-item" onClick={quickCopy}><Copy size={15} /> Copiar imagem</button>
+          <div className="menu-sep" />
+          <button className="menu-item" onClick={() => { setOpen(false); setVideoOpen(true); }}>
+            <Clapperboard size={15} /> Gravar vídeo vertical… <kbd>Reels · Shorts</kbd>
+          </button>
         </Popover>
       </div>
       {current && (
@@ -162,6 +168,7 @@ export function FileMenu({ active, onActivate }: { active: ModuleId; onActivate:
           notify={notify}
         />
       )}
+      <VideoRecorder active={active} open={videoOpen} onClose={() => setVideoOpen(false)} notify={notify} />
       {toast && (
         <div className={`toast ${toast.error ? "error" : ""}`} role="status">
           {toast.error ? <X size={15} /> : <Check size={15} />} {toast.text}

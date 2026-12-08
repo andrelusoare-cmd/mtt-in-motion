@@ -9,7 +9,10 @@ export interface LegendItem {
 }
 
 /** Quadro com as expressões no canto da imagem exportada (útil na lousa e em provas). */
-export function drawLegend(ctx: CanvasRenderingContext2D, items: LegendItem[], params: { name: string; value: number }[]) {
+export function drawLegend(
+  ctx: CanvasRenderingContext2D, items: LegendItem[], params: { name: string; value: number }[],
+  place: { x: number; y: number; scale: number } = { x: 14, y: 14, scale: 1 },
+) {
   const lines = items.filter((i) => i.text.trim());
   const paramText = params.map((p) => `${p.name} = ${formatNumber(p.value, 2)}`).join("    ");
   if (!lines.length && !paramText) return;
@@ -17,12 +20,14 @@ export function drawLegend(ctx: CanvasRenderingContext2D, items: LegendItem[], p
   const small = "500 12.5px 'Inter Variable', system-ui, sans-serif";
   const pad = 12, row = 24, swatch = 24, gap = 10;
   ctx.save();
+  ctx.translate(place.x, place.y);
+  ctx.scale(place.scale, place.scale);
   ctx.font = font;
   let w = Math.max(0, ...lines.map((l) => ctx.measureText(l.text).width + swatch + gap));
   ctx.font = small;
   if (paramText) w = Math.max(w, ctx.measureText(paramText).width);
   const h = lines.length * row + (paramText ? row - 2 : 0);
-  const x = 14, y = 14;
+  const x = 0, y = 0;
   ctx.fillStyle = theme.plot.bg + "ee";
   ctx.strokeStyle = theme.plot.tooltipBorder;
   ctx.lineWidth = 1;

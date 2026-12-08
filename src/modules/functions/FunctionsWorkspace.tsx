@@ -269,6 +269,7 @@ export function FunctionsWorkspace() {
           ctx,
           shown.map((e) => ({ text: e.text, color: inkColor(o.style, e.color), dashed: e.lineStyle === "dashed" })),
           activeParams.map((p) => ({ name: p.name, value: p.value })),
+          o.legendPlacement,
         );
       }
     }),

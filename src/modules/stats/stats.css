@@ -1,0 +1,62 @@
+/* ---------- Estatística e probabilidade ---------- */
+.stats .st-side { width: 360px; padding-bottom: 16px; }
+.st-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 12px; }
+.st-tiles .s-tile { height: 64px; font-size: 11px; text-align: center; }
+.st-tiles .s-tile span { white-space: normal; line-height: 1.2; }
+
+.st-block { margin: 0 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); display: flex; flex-direction: column; gap: 10px; }
+.st-row { display: flex; gap: 6px; }
+.st-input {
+  flex: 1; min-width: 0; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg); outline: none; font-size: 13px;
+}
+.st-input:focus { border-color: var(--accent); }
+.st-unit { flex: 0 0 86px; }
+.st-data { font-variant-numeric: tabular-nums; line-height: 1.5; min-height: 96px; }
+.st-parse { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-3); margin-top: -4px; }
+.st-bad { color: var(--danger); text-align: right; }
+.st-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.st-entry button { height: 24px; font-size: 12px; padding: 0 8px; }
+
+.st-checks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.st-check { white-space: nowrap; }
+.st-dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; background: var(--c); margin-right: 1px; flex-shrink: 0; }
+.st-hint { font-size: 12px; color: var(--text-2); line-height: 1.5; margin: 0; }
+.st-hint b { color: var(--text); font-variant-numeric: tabular-nums; }
+.st-link { border: none; background: none; color: var(--accent); cursor: pointer; padding: 0; font: inherit; font-weight: 600; text-align: left; }
+.st-label { font-size: 12px; color: var(--text-3); margin-bottom: -4px; }
+.st-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.st-list .s-chip { flex: 0 0 auto; padding: 0 10px; }
+
+.st-measures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.st-measure { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border-radius: 8px; background: var(--bg); min-width: 0; }
+.st-measure span { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-measure b { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-formula { font-size: 14px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+
+.st-table { margin: 0 12px; width: calc(100% - 24px); border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.st-table th { text-align: right; font-weight: 600; color: var(--text-3); font-size: 11.5px; padding: 5px 8px; border-bottom: 1px solid var(--border); }
+.st-table td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--surface2); }
+.st-table th:first-child, .st-table td:first-child { text-align: left; }
+.st-table tfoot td { font-weight: 600; border-bottom: none; color: var(--text-2); }
+
+.st-table-edit { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto; }
+.st-te-head, .st-te-row { display: grid; grid-template-columns: 1fr 90px 28px; gap: 6px; align-items: center; }
+.st-te-head span { font-size: 11.5px; color: var(--text-3); }
+.st-te-row input { height: 30px; min-width: 0; padding: 0 8px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg); outline: none; font-variant-numeric: tabular-nums; }
+.st-te-row input:focus { border-color: var(--accent); }
+.st-add { margin: 4px 0 0; height: 32px; }
+
+.st-controls { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+.st-num { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-3); }
+.st-num input { height: 32px; min-width: 0; padding: 0 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); outline: none; font-size: 14px; font-variant-numeric: tabular-nums; }
+.st-num input:focus { border-color: var(--accent); }
+
+.st-stage { overflow: hidden; }
+.st-canvas { position: absolute; inset: 0; touch-action: none; }
+.st-canvas canvas { display: block; }
+.st-player { display: flex; align-items: center; gap: 6px; }
+.st-player .sv-play { width: 34px; height: 34px; margin: 0; }
+.st-player input[type="range"] { width: 110px; flex: none; }
+.st-speed-label { font-size: 12px; color: var(--text-2); min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+.st-stage .st-hintbar { left: auto; right: 16px; bottom: auto; top: 14px; }

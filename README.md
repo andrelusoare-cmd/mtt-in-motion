@@ -54,6 +54,14 @@ Apresentação: tela cheia (janela do Tauri ou Fullscreen API), painéis laterai
 
 Para criar um roteiro novo, acrescente um `Lesson` em `src/modules/lesson/lessons.ts`. Cada passo pode ter `scene` (o que mostrar), `text` (parágrafos com `$LaTeX$` e `**negrito**`) e `exercise` (id de um gerador).
 
+## Resolver (questões de geometria nível ITA/IME)
+
+Aba **Resolver**. Uma questão resolvida é um *roteiro* em JSON (`src/modules/solver/script.ts`): a figura (pontos, construções como ponto médio, pé da perpendicular, incentro, circunferência inscrita, tangente...) e os passos da resolução. Cada passo revela parte da construção com animação, destaca o que importa e mostra a fórmula principal sobre a figura. O player tem play/pausa, setas e espaço. Pontos marcados como livres podem ser arrastados.
+
+**Conferência pela figura:** cada passo pode trazer `checks` (`dist(A,B)`, `angle(B,A,C)`, `area(A,B,C)`, `radius(c)`...). O app mede a figura e compara com o valor afirmado. Se algo não bate, aparece um aviso.
+
+**Questão nova, sem custo de API:** botão *Nova questão* → escreva o enunciado (ou anexe a foto no claude.ai) → *Copiar pedido* → cole numa conversa do claude.ai → cole a resposta de volta → *Montar a resolução*. Se a figura não confirmar a resposta, *Copiar pedido de correção* gera a mensagem para mandar na mesma conversa. O pedido fica em `src/modules/solver/prompt.ts`; os exemplos prontos, em `examples.ts`. A resolução pode ser salva (`.mtt`) e exportada como imagem pelo menu Arquivo.
+
 ## Arquivos e imagens
 
 Menu **Arquivo** na barra superior, válido para Funções, Geometria plana e Sólidos 3D (a Geometria espacial ainda não salva):

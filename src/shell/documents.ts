@@ -2,7 +2,7 @@
  * Ponte entre a barra superior (menu Arquivo) e os módulos.
  * Cada módulo registra um "documento" que sabe se salvar, se abrir e se desenhar como imagem.
  */
-import { createContext, useContext, useEffect, useRef, type RefObject } from "react";
+import { createContext, useContext, useEffect, useRef, type Context, type RefObject } from "react";
 import type { ExportStyle } from "./exportStyles";
 
 export type ModuleId = "functions" | "geometry" | "solids" | "space";
@@ -25,6 +25,8 @@ export interface ImageOptions {
 }
 
 export interface DocumentHandler {
+  /** Parte da aba que está aberta (ex.: o laboratório). Cada parte guarda o seu próprio arquivo. */
+  variant?(): string;
   /** Nome sugerido para arquivos novos, sem extensão. */
   suggestedName(): string;
   /** Estado da construção em JSON puro. */
@@ -49,7 +51,12 @@ export const DocumentRegistry = createContext<Map<ModuleId, RefObject<DocumentHa
 
 /** Registra o documento do módulo. O handler pode mudar a cada render (sempre usa o mais recente). */
 export function useDocument(id: ModuleId, handler: DocumentHandler) {
-  const registry = useContext(DocumentRegistry);
+  useRegisteredDocument(DocumentRegistry, id, handler);
+}
+
+/** Registra um documento num registro qualquer (ex.: os laboratórios dentro da aba Sólidos). */
+export function useRegisteredDocument<K>(ctx: Context<Map<K, RefObject<DocumentHandler>>>, id: K, handler: DocumentHandler) {
+  const registry = useContext(ctx);
   const ref = useRef(handler);
   ref.current = handler;
   useEffect(() => {

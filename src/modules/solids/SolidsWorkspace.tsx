@@ -2,10 +2,10 @@ import {
   Axis3d, Box, Boxes, Cone, Cylinder, Eye, Globe, Grid3x3, Hexagon, Pause, Play, Pyramid, RotateCcw,
   Rotate3d, Scissors, type LucideIcon,
 } from "lucide-react";
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { MathTex } from "../../components/MathTex";
 import { formatNumber } from "../../plot/renderer";
-import { bool, isObj, num, oneOf, useDocument } from "../../shell/documents";
+import { bool, isObj, num, oneOf, useDocument, type DocumentHandler } from "../../shell/documents";
 import { styleBackground } from "../../shell/exportStyles";
 import { ModuleActive, TopbarActions } from "../../shell/TopbarActions";
 import { onScene, useSceneHandler } from "../lesson/scene";
@@ -17,6 +17,7 @@ import type { Section } from "./geometry";
 import { SolidScene, type Projection, type SavedCamera, type SectionConfig, type ViewMode, type ViewPreset } from "./SolidScene";
 import { SOLID_COLORS } from "./theme";
 import "./solids.css";
+import { LabDocuments, useLabDocument } from "./labs/labDocs";
 import { LabSwitcher, LABS, type LabId } from "./labs/LabSwitcher";
 
 const ICONS: Record<SolidKind, LucideIcon> = {
@@ -46,7 +47,7 @@ const TILTS = [
 const UNIT: Record<string, string> = { "u": " u", "u²": " u²", "u³": " u³", "": "" };
 
 /** Construtor de sólidos (cubo, prisma, cilindro...). */
-export function SolidsBuilder({ onShow }: { onShow?: () => void } = {}) {
+export function SolidsBuilder() {
   const active = useContext(ModuleActive);
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<SolidScene | null>(null);
@@ -186,17 +187,14 @@ export function SolidsBuilder({ onShow }: { onShow?: () => void } = {}) {
     sc.setCamera(c);
   }, [cameraTick]);
 
-  useDocument("solids", {
+  useLabDocument("solidos", {
     suggestedName: () => `solido-${kind}`,
-    // Os laboratórios (revolução, superfícies, cônicas) ainda não salvam nem exportam
-    unavailable: active ? undefined : "Salvar e exportar funcionam no construtor de sólidos. Os laboratórios ainda não têm essa opção.",
     serialize: () => ({
       kind, values, color, mode, netT, cutOn, cut, showGrid, showAxes,
       camera: sceneRef.current?.getCamera() ?? null,
     }),
     load: (data) => {
       if (!isObj(data)) throw new Error("O arquivo de sólidos está incompleto.");
-      onShow?.();
       const k = oneOf(data.kind, SOLIDS.map((x) => x.kind), "cubo");
       const saved = isObj(data.values) ? data.values : {};
       const vals = Object.fromEntries(SOLIDS.map((sol) => {
@@ -511,18 +509,43 @@ const isIsosceles = (s: number[]) =>
 export function SolidsWorkspace() {
   const active = useContext(ModuleActive);
   const [lab, setLab] = useState<LabId>("solidos");
+  const [labDocs] = useState(() => new Map<LabId, RefObject<DocumentHandler>>());
   // O modo aula mostra sólidos no construtor
   useEffect(() => onScene((s) => { if (s.module === "solids") setLab("solidos"); }), []);
+
+  // O arquivo guarda qual laboratório estava aberto e o estado dele
+  const current = () => {
+    const d = labDocs.get(lab)?.current;
+    if (!d) throw new Error("Este laboratório ainda não está pronto.");
+    return d;
+  };
+  useDocument("solids", {
+    variant: () => lab,
+    suggestedName: () => current().suggestedName(),
+    serialize: () => ({ lab, state: current().serialize() }),
+    load: (data) => {
+      // Arquivos da primeira versão guardavam só o construtor de sólidos, sem o campo "lab"
+      const wrapped = isObj(data) && typeof data.lab === "string";
+      const id = wrapped ? oneOf(data.lab, LABS.map((l) => l.id), "solidos") : "solidos";
+      const d = labDocs.get(id)?.current;
+      if (!d) throw new Error("Laboratório indisponível.");
+      d.load(wrapped ? (data as Record<string, unknown>).state : data);
+      setLab(id);
+    },
+    imageSize: () => current().imageSize(),
+    renderCanvas: (o) => current().renderCanvas!(o),
+  });
+
   return (
-    <>
+    <LabDocuments.Provider value={labDocs}>
       <TopbarActions><LabSwitcher value={lab} onChange={setLab} /></TopbarActions>
       {LABS.map(({ id, Component }) => (
         <div key={id} className="s-lab" hidden={lab !== id}>
           <ModuleActive.Provider value={active && lab === id}>
-            {id === "solidos" ? <SolidsBuilder onShow={() => setLab("solidos")} /> : <Component />}
+            {id === "solidos" ? <SolidsBuilder /> : <Component />}
           </ModuleActive.Provider>
         </div>
       ))}
-    </>
+    </LabDocuments.Provider>
   );
 }

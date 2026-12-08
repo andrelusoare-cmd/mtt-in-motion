@@ -11,6 +11,8 @@ import { Line2 } from "three/examples/jsm/lines/Line2.js";
 import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
 import { theme } from "../../../theme/tokens";
 import { THEME3D } from "../theme";
+import type { ExportStyle } from "../../../shell/exportStyles";
+import { captureWebGL, inkScene, type SavedView } from "../../../shell/sceneExport";
 
 const FOV = 38;
 
@@ -56,6 +58,7 @@ export function textSprite(text: string, color: string, size = 0.5, italic = tru
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, transparent: true }));
   sp.scale.set(size, size, 1);
   sp.renderOrder = 10;
+  sp.userData.inkColor = color; // usado ao exportar com fundo branco
   return sp;
 }
 
@@ -91,6 +94,7 @@ export class LabScene {
   private dirty = true;
   private active = true;
   private keyLight = new THREE.DirectionalLight(0xffffff, 1.9);
+  private holdFrame = 0;
   private tween: { t0: number; fromPos: THREE.Vector3; toPos: THREE.Vector3; fromT: THREE.Vector3; toT: THREE.Vector3 } | null = null;
 
   constructor(container: HTMLElement) {
@@ -169,6 +173,7 @@ export class LabScene {
 
   /** Enquadra uma esfera a partir de uma direção (animado). */
   frame(center: THREE.Vector3, radius: number, dir = new THREE.Vector3(1.1, 0.8, 1.5), animate = true) {
+    if (performance.now() < this.holdFrame) return; // acabou de abrir um arquivo: mantém a câmera salva
     const fov = THREE.MathUtils.degToRad(FOV / 2);
     const aspect = Math.min(1, this.camera.aspect);
     const dist = (radius / Math.sin(Math.atan(Math.tan(fov) * aspect))) * 1.25;
@@ -200,12 +205,45 @@ export class LabScene {
     if (this.controls.update()) changed = true;
     if (!changed) return;
     this.dirty = false;
+    this.renderNow();
+  };
+
+  private renderNow() {
     const tgt = this.controls.target;
     this.keyLight.position.copy(this.camera.position).sub(tgt).applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.5)
       .add(new THREE.Vector3(0, 2, 0)).add(tgt);
     this.keyLight.target.position.copy(tgt);
     this.renderer.render(this.scene, this.camera);
-  };
+  }
+
+  /* --------------------------- Arquivo e imagem --------------------------- */
+
+  getCamera(): SavedView {
+    return { position: this.camera.position.toArray(), target: this.controls.target.toArray() };
+  }
+
+  /** Restaura a câmera salva e segura o enquadramento automático por um instante. */
+  setCamera(v: SavedView) {
+    this.tween = null;
+    this.holdFrame = performance.now() + 500;
+    this.controls.target.fromArray(v.target);
+    this.camera.position.fromArray(v.position);
+    this.camera.lookAt(this.controls.target);
+    this.controls.update();
+    this.invalidate();
+  }
+
+  /** Fotografa a cena em alta resolução, com as cores do estilo escolhido. */
+  snapshot(scale: number, style: ExportStyle, background: string): HTMLCanvasElement {
+    const restore = inkScene(this.scene, style);
+    try {
+      return captureWebGL(this.renderer, () => this.renderNow(), scale, background);
+    } finally {
+      restore();
+      this.renderNow();
+      this.invalidate();
+    }
+  }
 }
 
 export const LAB_COLORS = {

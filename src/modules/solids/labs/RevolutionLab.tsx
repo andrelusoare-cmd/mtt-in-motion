@@ -11,6 +11,8 @@ import { theme } from "../../../theme/tokens";
 import { SOLID_COLORS } from "../theme";
 import { LAB_COLORS, lineMaterial, polyline } from "./LabScene";
 import { simpson } from "./mathExpr";
+import { bool, isObj, num, oneOf, str } from "../../../shell/documents";
+import { labSceneDoc, useLabDocument } from "./labDocs";
 import { Chips, ExprField, fmt, LabToolbar, Slider, tnum, useLabScene } from "./ui";
 
 type Axis = "x" | "y";
@@ -28,6 +30,8 @@ const PRESETS: { label: string; f: string; a: number; b: number; axis: Axis }[] 
 
 const N = 220; // amostras ao longo da curva
 const LIMIT = 40;
+
+const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
 export function RevolutionLab() {
   const { hostRef, scene } = useLabScene();
@@ -154,6 +158,28 @@ export function RevolutionLab() {
   const pick = (p: (typeof PRESETS)[number]) => {
     setText(p.f); setA(p.a); setB(p.b); setAxis(p.axis); setTheta(0); setPlaying(true);
   };
+
+  // ---------- Salvar / abrir / exportar ----------
+  const doc = labSceneDoc(scene, hostRef.current);
+  useLabDocument("revolucao", {
+    suggestedName: () => "solido-de-revolucao",
+    serialize: () => ({ text, a, b, axis, theta, showSlice, slice, color, camera: doc.camera() }),
+    load: (d) => {
+      if (!isObj(d)) throw new Error("O arquivo do laboratório de revolução está incompleto.");
+      const na = clamp(num(d.a, PRESETS[5].a), -6, 6), nb = clamp(num(d.b, PRESETS[5].b), -6, 6);
+      setText(str(d.text, PRESETS[5].f));
+      setA(Math.min(na, nb - 0.1)); setB(nb);
+      setAxis(oneOf(d.axis, ["x", "y"] as const, "x"));
+      setPlaying(false);
+      setTheta(clamp(num(d.theta, 360), 0, 360));
+      setShowSlice(bool(d.showSlice, false));
+      setSlice(clamp(num(d.slice, 0.5), 0, 1));
+      setColor(oneOf(d.color, SOLID_COLORS, SOLID_COLORS[1]));
+      doc.restoreCamera(d.camera);
+    },
+    imageSize: doc.imageSize,
+    renderCanvas: doc.renderCanvas,
+  });
 
   return (
     <div className="workspace solids">

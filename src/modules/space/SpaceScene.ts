@@ -11,6 +11,8 @@ import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { formatNumber } from "../../plot/renderer";
+import { inkColor, styleBackground, withStyle, type ExportStyle } from "../../shell/exportStyles";
+import { captureWebGL, drawDomLabels, type SavedView } from "../../shell/sceneExport";
 import { theme } from "../../theme/tokens";
 import {
   add, cross, dot, isMeasureType, len, mul, norm, planeBasis, sub, v3,
@@ -71,6 +73,8 @@ export class SpaceScene {
   /** Meia aresta do "cubo do mundo": retas são cortadas nele e a grade o acompanha. */
   R = 6;
   private gridKey = "";
+  /** Conversão de cor usada ao exportar (identidade na tela). */
+  private ink = (c: string) => c;
   private showGrid = true;
   private showAxes = true;
 
@@ -137,6 +141,10 @@ export class SpaceScene {
     if (this.controls.update()) changed = true;
     if (!changed) return;
     this.dirty = false;
+    this.renderNow();
+  };
+
+  private renderNow() {
     // Pontos com tamanho constante na tela
     for (const m of this.pointMeshes) {
       const k = this.camera.position.distanceTo(m.position) * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * 0.022;
@@ -144,7 +152,47 @@ export class SpaceScene {
     }
     this.renderer.render(this.scene, this.camera);
     this.labels.render(this.scene, this.camera);
-  };
+  }
+
+  /* --------------------------- Arquivo e imagem --------------------------- */
+
+  getCamera(): SavedView {
+    return { position: this.camera.position.toArray(), target: this.controls.target.toArray() };
+  }
+
+  setCamera(v: SavedView) {
+    this.tween = null;
+    this.controls.target.fromArray(v.target);
+    this.camera.position.fromArray(v.position);
+    this.camera.lookAt(this.controls.target);
+    this.controls.update();
+    this.invalidate();
+  }
+
+  /**
+   * Fotografa a construção `s` (sem destaques nem cursor) nas cores do estilo escolhido,
+   * incluindo os rótulos HTML, e depois volta a desenhar o estado da tela.
+   */
+  snapshot(s: DrawState, scale: number, style: ExportStyle): HTMLCanvasElement {
+    const prev = this.state;
+    const background = styleBackground(style);
+    try {
+      return withStyle(style, () => {
+        this.gridKey = ""; // a grade e os eixos são refeitos com as cores do estilo
+        this.ink = (c) => inkColor(style, c);
+        this.draw(s);
+        const out = captureWebGL(this.renderer, () => this.renderNow(), scale, background);
+        drawDomLabels(out, this.labels.domElement, style, background);
+        return out;
+      });
+    } finally {
+      this.ink = (c) => c;
+      this.gridKey = "";
+      if (prev) this.draw(prev);
+      this.renderNow();
+      this.invalidate();
+    }
+  }
 
   /* ------------------------------ Câmera ------------------------------ */
 
@@ -390,7 +438,7 @@ export class SpaceScene {
 
     const L = R + 0.6;
     for (const [axis, dir] of [["x", v3(1, 0, 0)], ["y", v3(0, 1, 0)], ["z", v3(0, 0, 1)]] as const) {
-      const color = AXIS_COLORS[axis];
+      const color = this.ink(AXIS_COLORS[axis]);
       this.axes.add(this.polyline([mul(dir, -R), v3(0, 0, 0)], color, 1.2, { opacity: 0.35 }, -1));
       this.axes.add(this.polyline([v3(0, 0, 0), mul(dir, L)], color, 2, { opacity: 0.9 }, -1));
       // Seta

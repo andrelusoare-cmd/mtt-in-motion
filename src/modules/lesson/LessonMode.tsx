@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, ArrowRight, Box, Check, ChevronLeft, ChevronRight, Dices, Eye, GraduationCap, Lightbulb, LineChart,
+  ArrowLeft, ArrowRight, Box, ChartColumn, Check, ChevronLeft, ChevronRight, Dices, Eye, GraduationCap, Lightbulb, LineChart,
   ListChecks, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, Presentation, RefreshCw, RotateCcw, Shapes, Shuffle,
   Sparkles, X, type LucideIcon,
 } from "lucide-react";
@@ -122,7 +122,7 @@ export function Rich({ text }: { text: string }) {
   );
 }
 
-const AREA_ICON: Record<Area | "mix", LucideIcon> = { functions: LineChart, geometry: Shapes, solids: Box, mix: Shuffle };
+const AREA_ICON: Record<Area | "mix", LucideIcon> = { functions: LineChart, geometry: Shapes, solids: Box, stats: ChartColumn, mix: Shuffle };
 
 /* ------------------------------------------------------------------ */
 /* Biblioteca                                                          */
@@ -143,7 +143,7 @@ export function LessonLibrary() {
   if (!libraryOpen) return null;
 
   const begin = (l: Lesson) => { start(l); if (present) setPresenting(true); };
-  const areas: Area[] = ["functions", "geometry", "solids"];
+  const areas: Area[] = ["functions", "geometry", "solids", "stats"];
 
   return (
     <div className="lesson-backdrop" onPointerDown={(e) => e.target === e.currentTarget && closeLibrary()}>

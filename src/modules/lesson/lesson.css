@@ -28,6 +28,7 @@
 .area-functions { --ac: var(--palette-0); }
 .area-geometry { --ac: var(--palette-2); }
 .area-solids { --ac: var(--palette-5); }
+.area-stats { --ac: var(--palette-4); }
 .area-mix { --ac: var(--palette-3); }
 
 /* ---------- Biblioteca ---------- */

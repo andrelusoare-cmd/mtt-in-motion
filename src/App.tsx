@@ -1,11 +1,12 @@
 import "@fontsource-variable/inter";
-import { Axis3d, Box, LineChart, Shapes, Wand2 } from "lucide-react";
+import { Axis3d, Box, ChartColumn, LineChart, Shapes, Wand2 } from "lucide-react";
 import { useEffect, useState, type ComponentType, type RefObject } from "react";
 import { FunctionsWorkspace } from "./modules/functions/FunctionsWorkspace";
 import { GeometryWorkspace } from "./modules/geometry/GeometryWorkspace";
 import { SolidsWorkspace } from "./modules/solids/SolidsWorkspace";
 import { SolverWorkspace } from "./modules/solver/SolverWorkspace";
 import { SpaceWorkspace } from "./modules/space/SpaceWorkspace";
+import { StatsWorkspace } from "./modules/stats/StatsWorkspace";
 import { LessonLauncher, LessonLibrary, LessonPanel, LessonProvider, useLessonMode } from "./modules/lesson/LessonMode";
 import { onScene } from "./modules/lesson/scene";
 import { DocumentRegistry, type DocumentHandler, type ModuleId } from "./shell/documents";
@@ -19,6 +20,7 @@ const MODULES: { id: ModuleId; label: string; icon: ComponentType<{ size?: numbe
   { id: "geometry", label: "Geometria plana", icon: Shapes, Component: GeometryWorkspace },
   { id: "solids", label: "Sólidos 3D", icon: Box, Component: SolidsWorkspace },
   { id: "space", label: "Geometria espacial", icon: Axis3d, Component: SpaceWorkspace },
+  { id: "stats", label: "Estatística", icon: ChartColumn, Component: StatsWorkspace },
   { id: "solver", label: "Resolver", icon: Wand2, Component: SolverWorkspace },
 ];
 

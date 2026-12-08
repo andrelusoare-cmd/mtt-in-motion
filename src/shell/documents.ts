@@ -5,7 +5,7 @@
 import { createContext, useContext, useEffect, useRef, type Context, type RefObject } from "react";
 import type { ExportStyle } from "./exportStyles";
 
-export type ModuleId = "functions" | "geometry" | "solids" | "space" | "solver";
+export type ModuleId = "functions" | "geometry" | "solids" | "space" | "solver" | "stats";
 
 export const MODULE_NAMES: Record<ModuleId, string> = {
   functions: "Funções",
@@ -13,6 +13,7 @@ export const MODULE_NAMES: Record<ModuleId, string> = {
   solids: "Sólidos 3D",
   space: "Geometria espacial",
   solver: "Resolver",
+  stats: "Estatística",
 };
 
 export interface ImageOptions {

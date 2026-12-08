@@ -7,8 +7,9 @@
 import type { AnswerSpec } from "./answer";
 import { brNum, texNum } from "./answer";
 import { geo, type Scene } from "./scene";
+import { STATS_GENERATORS } from "./statsExercises";
 
-export type Area = "functions" | "geometry" | "solids";
+export type Area = "functions" | "geometry" | "solids" | "stats";
 
 export interface Exercise {
   prompt: string[];
@@ -721,6 +722,7 @@ export const GENERATORS: ExerciseGen[] = [
   afimRaiz, afimCoef, valorFuncao, quadRaizes, quadVertice, quadDelta, sistema, exponencial, logaritmo, trigPeriodo,
   distancia, pontoMedio, pitagoras, somaAngulos, anguloRegular, areaTriangulo, circCentroRaio, circulo,
   cubo, paralelepipedo, cilindro, cone, esfera, euler, areaLateralPrisma, secoes,
+  ...STATS_GENERATORS,
 ];
 
 export const genById = (id: string) => GENERATORS.find((g) => g.id === id)!;

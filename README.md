@@ -40,6 +40,7 @@ O ícone do app vem de `src-tauri/icons/source/app-icon.svg`. Para trocá-lo, ed
 - [x] Geometria espacial: pontos (clicando na grade ou por coordenadas), segmentos, retas e planos no espaço; ponto médio, paralelas, perpendiculares, projeção ortogonal e interseções; distâncias e ângulos entre pontos, retas e planos, com a posição relativa (paralelas, concorrentes, reversas...) e a fórmula usada
 - [x] 6. Salvar e abrir construções (arquivos `.mtt`) e exportar imagens PNG/SVG
 - [x] Modo aula: roteiros passo a passo, apresentação em tela cheia e exercícios com resposta verificada
+- [x] Estatística e probabilidade: dados com histograma, barras, pontos, setores e boxplot; medidas; simulações de moedas, dados, árvore, lei dos grandes números, binomial e normal
 
 ## Modo aula
 
@@ -53,6 +54,17 @@ Exercícios: 26 tipos com números sorteados (`src/modules/lesson/exercises.ts`)
 Apresentação: tela cheia (janela do Tauri ou Fullscreen API), painéis laterais ocultos e textos maiores. Setas, espaço e PageUp/PageDown (passador de slides) navegam; Esc sai.
 
 Para criar um roteiro novo, acrescente um `Lesson` em `src/modules/lesson/lessons.ts`. Cada passo pode ter `scene` (o que mostrar), `text` (parágrafos com `$LaTeX$` e `**negrito**`) e `exercise` (id de um gerador).
+
+## Estatística e probabilidade
+
+Aba **Estatística**, com duas partes:
+
+- **Análise de dados.** Digite os dados como lista (`7,5; 8; 6`, com `7:3` para repetir um valor) ou edite a tabela de valores e frequências. Dados com palavras viram qualitativos (`Ônibus: 12; Carro: 5`). Gráficos: pontos empilhados, histograma (com número de classes e regra de Sturges), barras e setores, com boxplot, polígono de frequências e as linhas da média, da mediana, da moda e da faixa média ± desvio. No gráfico de pontos dá para arrastar um valor, clicar no vazio para acrescentar e arrastar para fora para apagar: as medidas mudam na hora. O painel mostra média, mediana, moda, quartis (método das metades), amplitudes, variância e desvio padrão (÷ n ou ÷ (n − 1)), coeficiente de variação, valores atípicos e a tabela de frequências.
+- **Simulações animadas.** Moedas (até 10 por lançamento, e moeda viciada), dados de jogar (soma de 1 a 3 dados), lei dos grandes números (várias sequências e a faixa esperada), árvore de probabilidades com urna com ou sem reposição (clique nas folhas para montar o evento), binomial com tábua de Galton e aproximação normal, e normal com área entre limites arrastáveis, escore z e regra 68–95–99,7. Os controles de lançar, +100, +1000 e a velocidade ficam na barra superior (espaço também pausa).
+
+Salvar, exportar imagem (PNG/SVG) e o vídeo vertical funcionam como nas outras abas. No modo aula há 4 roteiros (média, mediana e moda; dispersão e boxplot; probabilidade e lei dos grandes números; binomial e normal), 9 tipos de exercício sorteado (`src/modules/lesson/statsExercises.ts`) e a lista de estatística e probabilidade.
+
+Código em `src/modules/stats/`: `stats.ts` (medidas e distribuições), `sim.ts` (simulações), `draw.ts` e `simDraw.ts` (gráficos).
 
 ## Resolver (questões de geometria nível ITA/IME)
 

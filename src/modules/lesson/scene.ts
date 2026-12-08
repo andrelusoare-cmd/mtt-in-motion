@@ -8,6 +8,9 @@ import { theme } from "../../theme/tokens";
 import type { GeoObject } from "../geometry/model";
 import type { SolidKind } from "../solids/catalog";
 import type { ViewMode } from "../solids/SolidScene";
+import type { ChartKind } from "../stats/data";
+import type { DataOptions } from "../stats/draw";
+import type { Mode as StatsMode, SimConfig } from "../stats/sim";
 
 export interface View2D { cx: number; cy: number; scale: number }
 
@@ -38,7 +41,25 @@ export interface SolidsScene {
   autoRotate?: boolean;
 }
 
-export type Scene = FunctionsScene | GeometryScene | SolidsScene;
+export interface StatsScene {
+  module: "stats";
+  /** "analise" (dados) ou uma simulação: moedas, dados, lgn, arvore, binomial, normal. */
+  mode: StatsMode;
+  /** Dados na notação do app ("7; 8,5; 6" ou "Ônibus: 12; Carro: 5"). */
+  data?: string;
+  title?: string;
+  unit?: string;
+  /** Opções do gráfico (o que fica oculto num exercício para não entregar a resposta). */
+  options?: Partial<DataOptions> & { chart?: ChartKind };
+  sim?: { [K in keyof SimConfig]?: Partial<SimConfig[K]> };
+  /** Lançamentos já feitos quando a cena aparece. */
+  trials?: number;
+  /** Começa lançando sozinho, nesta velocidade (lançamentos por segundo). */
+  play?: boolean;
+  speed?: number;
+}
+
+export type Scene = FunctionsScene | GeometryScene | SolidsScene | StatsScene;
 export type ModuleId = Scene["module"];
 
 type Handler = (s: Scene) => void;

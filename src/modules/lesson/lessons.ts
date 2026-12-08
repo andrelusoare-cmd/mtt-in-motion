@@ -27,7 +27,7 @@ export interface Lesson {
   steps: Step[];
 }
 
-export const AREA_LABEL: Record<Area | "mix", string> = { functions: "Funções", geometry: "Geometria plana", solids: "Sólidos", mix: "Revisão" };
+export const AREA_LABEL: Record<Area | "mix", string> = { functions: "Funções", geometry: "Geometria plana", solids: "Sólidos", stats: "Estatística e probabilidade", mix: "Revisão" };
 
 const view = (cx: number, cy: number, scale = 50) => ({ cx, cy, scale });
 
@@ -459,7 +459,189 @@ const secoes: Lesson = {
   ],
 };
 
-export const LESSONS: Lesson[] = [afim, quadratica, expLog, trigonometria, distanciaLesson, poligonos, circunferencia, prismas, redondos, secoes];
+
+/* ---------- Estatística e probabilidade ---------- */
+
+const NOTAS = "6,5; 7; 8; 5,5; 9; 7,5; 6; 8,5; 7; 4; 7; 8; 6,5; 9,5; 7; 5; 8; 7,5; 6; 10; 7; 6,5; 8; 3; 7,5; 8; 6; 7; 9; 5,5";
+const TEMPO = "12; 15; 10; 18; 20; 14; 25; 16; 12; 22; 15; 18; 11; 13; 17; 19; 14; 16; 75; 21";
+const ALTURAS = "158 162 171 165 168 175 160 172 169 163 180 166 159 174 170 167 177 161 164 173 169 182 157 166 171 168 176 162 165 170 155 178 167 172 164 169 174 160 171 166";
+const TURMA_A = "7 7 6,5 7,5 7 7 6,5 7,5 7 7 6 8 7 7 7";
+const TURMA_B = "4 10 5 9 6 8 7 7 4 10 5 9 6 8 7";
+const none = { mean: false, median: false, mode: false, sd: false, box: false };
+
+const tendencia: Lesson = {
+  id: "tendencia", area: "stats", kind: "roteiro",
+  title: "Média, mediana e moda",
+  summary: "O centro dos dados e quando cada medida é melhor",
+  steps: [
+    {
+      title: "Olhando os dados",
+      text: [
+        "Cada ponto é a nota de um aluno numa prova. Notas iguais ficam empilhadas.",
+        "Antes de calcular qualquer coisa: onde parece estar o **centro** desses dados?",
+      ],
+      scene: { module: "stats", mode: "analise", data: NOTAS, title: "Notas da prova", options: { chart: "pontos", ...none } },
+    },
+    {
+      title: "Média: o ponto de equilíbrio",
+      text: [
+        "A **média** é a soma dos valores dividida pela quantidade: $\\bar{x} = \\dfrac{\\sum x_i}{n}$.",
+        "Imagine os pontos como pesos sobre uma gangorra: a média é onde a gangorra fica equilibrada (o triângulo).",
+      ],
+      scene: { module: "stats", mode: "analise", data: NOTAS, title: "Notas da prova", options: { chart: "pontos", ...none, mean: true } },
+      note: "Arraste a nota 3 para a esquerda e depois para a direita: a média se move, a mediana quase não.",
+    },
+    {
+      title: "Mediana: o valor do meio",
+      text: [
+        "Com os dados em ordem (o **rol**), a **mediana** é o valor do meio. Metade dos dados fica abaixo dela e metade acima.",
+        "Com $n$ par, ela é a média dos dois valores centrais.",
+      ],
+      scene: { module: "stats", mode: "analise", data: NOTAS, title: "Notas da prova", options: { chart: "pontos", ...none, mean: true, median: true } },
+    },
+    {
+      title: "Quando a média engana",
+      text: [
+        "Um aluno mora longe e leva 75 minutos. Esse único **valor atípico** puxa a média para cima, mas quase não mexe na mediana.",
+        "Por isso, para salários ou tempos, a mediana costuma descrever melhor o \"típico\".",
+      ],
+      scene: { module: "stats", mode: "analise", data: TEMPO, title: "Tempo até a escola", unit: "min", options: { chart: "pontos", ...none, mean: true, median: true } },
+    },
+    {
+      title: "Moda: o mais frequente",
+      text: ["A **moda** é o valor que mais aparece. Pode haver mais de uma, ou nenhuma (conjunto amodal).", "Ela também serve para dados qualitativos, como cor ou meio de transporte."],
+      scene: { module: "stats", mode: "analise", data: "0:6 1:12 2:10 3:6 4:3 5:1", title: "Gols por jogo", unit: "gols", options: { chart: "barras", ...none, mode: true } },
+    },
+    { title: "Sua vez: média", exercise: "est-media" },
+    { title: "Sua vez: mediana", exercise: "est-mediana" },
+    { title: "Sua vez: moda", exercise: "est-moda" },
+  ],
+};
+
+const dispersao: Lesson = {
+  id: "dispersao", area: "stats", kind: "roteiro",
+  title: "Dispersão, desvio padrão e boxplot",
+  summary: "Mesma média, turmas diferentes; quartis e valores atípicos",
+  steps: [
+    {
+      title: "Turma A",
+      text: ["As notas da turma A têm média 7, e quase todas estão perto de 7."],
+      scene: { module: "stats", mode: "analise", data: TURMA_A, title: "Turma A", options: { chart: "pontos", ...none, mean: true } },
+    },
+    {
+      title: "Turma B",
+      text: ["A turma B **também** tem média 7, mas as notas estão bem mais espalhadas.", "A média sozinha não conta a história toda: precisamos medir a **dispersão**."],
+      scene: { module: "stats", mode: "analise", data: TURMA_B, title: "Turma B", options: { chart: "pontos", ...none, mean: true } },
+    },
+    {
+      title: "Desvio padrão",
+      text: [
+        "O **desvio padrão** mede o quanto os valores se afastam da média, em média:",
+        "$\\sigma = \\sqrt{\\dfrac{\\sum (x_i - \\bar{x})^2}{n}}$. A faixa rosa vai de $\\bar{x} - \\sigma$ até $\\bar{x} + \\sigma$.",
+      ],
+      scene: { module: "stats", mode: "analise", data: TURMA_B, title: "Turma B", options: { chart: "pontos", ...none, mean: true, sd: true } },
+      note: "Volte ao passo anterior com a faixa ligada no painel para comparar as larguras das duas turmas.",
+    },
+    { title: "Sua vez: desvio padrão", exercise: "est-desvio" },
+    {
+      title: "Quartis e boxplot",
+      text: [
+        "Os **quartis** dividem os dados ordenados em quatro partes iguais. $Q_1$, a mediana e $Q_3$ formam a caixa do **boxplot**.",
+        "Metade dos alunos tem altura dentro da caixa. A amplitude interquartil é $Q_3 - Q_1$.",
+      ],
+      scene: { module: "stats", mode: "analise", data: ALTURAS, title: "Alturas da turma", unit: "cm", options: { chart: "histograma", classes: 6, ...none, box: true, median: true } },
+    },
+    {
+      title: "Valores atípicos",
+      text: ["Valores além de $1{,}5 \\cdot (Q_3 - Q_1)$ fora da caixa aparecem como pontos isolados no boxplot: são os **valores atípicos** (outliers)."],
+      scene: { module: "stats", mode: "analise", data: TEMPO, title: "Tempo até a escola", unit: "min", options: { chart: "pontos", ...none, box: true, median: true } },
+    },
+    { title: "Mais uma", exercise: "est-desvio" },
+  ],
+};
+
+const acaso: Lesson = {
+  id: "acaso", area: "stats", kind: "roteiro",
+  title: "Probabilidade e a lei dos grandes números",
+  summary: "Moedas, dados, árvores e o que acontece com muitas repetições",
+  steps: [
+    {
+      title: "Uma moeda",
+      text: ["A probabilidade de cara é $\\dfrac{1}{2}$. Mas em 10 lançamentos, sai sempre 5 caras?", "Vamos lançar e acompanhar a frequência de cada resultado."],
+      scene: { module: "stats", mode: "moedas", sim: { moedas: { coins: 1, p: 0.5 } }, play: true, speed: 4 },
+    },
+    {
+      title: "Lei dos grandes números",
+      text: [
+        "Cada linha é uma sequência de lançamentos. No começo a frequência de cara oscila muito.",
+        "Com muitas repetições, a **frequência relativa se aproxima da probabilidade**. A faixa amarela mostra o quanto ela costuma variar.",
+      ],
+      scene: { module: "stats", mode: "lgn", sim: { lgn: { event: "cara", runs: 3, log: false } }, play: true, speed: 30 },
+      note: "Pergunte: depois de 5 caras seguidas, a próxima tem mais chance de ser coroa? (Não: a moeda não tem memória.)",
+    },
+    {
+      title: "Soma de dois dados",
+      text: [
+        "Há 36 pares possíveis, todos igualmente prováveis. A soma 7 aparece em 6 deles; a soma 2, só em $(1,1)$.",
+        "Por isso o gráfico tem forma de triângulo.",
+      ],
+      scene: { module: "stats", mode: "dados", sim: { dados: { dice: 2 } }, play: true, speed: 15 },
+    },
+    { title: "Sua vez: dois dados", exercise: "est-dados" },
+    {
+      title: "Árvore de probabilidades",
+      text: [
+        "Retiramos duas bolas de uma urna **sem reposição**. A segunda retirada depende da primeira.",
+        "Ao longo de um caminho, as probabilidades se **multiplicam**; caminhos do mesmo evento se **somam**.",
+      ],
+      scene: { module: "stats", mode: "arvore", sim: { arvore: { red: 3, blue: 2, draws: 2, replace: false, event: ["VA", "AV"] } }, play: true, speed: 4 },
+    },
+    { title: "Sua vez: urna", exercise: "est-urna" },
+    { title: "Sua vez: moedas", exercise: "est-moedas" },
+  ],
+};
+
+const distribuicoes: Lesson = {
+  id: "distribuicoes", area: "stats", kind: "roteiro",
+  title: "Distribuições binomial e normal",
+  summary: "Da tábua de Galton à curva em forma de sino",
+  steps: [
+    {
+      title: "Tábua de Galton",
+      text: [
+        "Cada bolinha bate em 10 pinos e, em cada um, vai para a direita com probabilidade $p = 0{,}5$.",
+        "O número de vezes que ela vai para a direita é $X$, uma variável **binomial**.",
+      ],
+      scene: { module: "stats", mode: "binomial", sim: { binomial: { n: 10, p: 0.5, a: 4, b: 6, galton: true, normal: false } }, play: true, speed: 30 },
+    },
+    {
+      title: "A fórmula binomial",
+      text: [
+        "$P(X = k) = \\dbinom{n}{k}\\, p^k\\, (1-p)^{n-k}$: escolhemos quais $k$ tentativas dão sucesso e multiplicamos as probabilidades.",
+        "A média é $\\mu = np$ e o desvio padrão é $\\sigma = \\sqrt{np(1-p)}$.",
+      ],
+      scene: { module: "stats", mode: "binomial", sim: { binomial: { n: 10, p: 0.3, a: 2, b: 4, galton: false, normal: false } } },
+    },
+    { title: "Sua vez: binomial", exercise: "est-binomial" },
+    {
+      title: "Muitas tentativas: o sino",
+      text: ["Com $n$ grande, as barras da binomial ficam muito perto de uma curva em forma de sino: a **distribuição normal**."],
+      scene: { module: "stats", mode: "binomial", sim: { binomial: { n: 30, p: 0.5, a: 12, b: 18, galton: false, normal: true } } },
+    },
+    {
+      title: "A distribuição normal",
+      text: [
+        "Alturas, medidas e erros costumam seguir a normal. Ela é simétrica em torno da média $\\mu$.",
+        "Regra prática: cerca de **68%** dos valores ficam a 1 desvio da média, **95%** a 2 desvios e **99,7%** a 3 desvios.",
+      ],
+      scene: { module: "stats", mode: "normal", sim: { normal: { mu: 170, sigma: 8, unit: "cm", a: 162, b: 178, region: "entre", rule: true } }, play: true, speed: 60 },
+    },
+    { title: "Sua vez: regra 68–95–99,7", exercise: "est-normal" },
+    { title: "Mais uma", exercise: "est-normal" },
+  ],
+};
+
+export const LESSONS: Lesson[] = [afim, quadratica, expLog, trigonometria, distanciaLesson, poligonos, circunferencia, prismas, redondos, secoes, tendencia, dispersao, acaso, distribuicoes];
 
 /* ---------- Listas de exercícios (sorteadas na hora) ---------- */
 
@@ -469,6 +651,7 @@ export const LISTS: ListDef[] = [
   { id: "lista-functions", area: "functions", title: "Lista de funções", summary: "Afim, quadrática, exponencial, logaritmo e trigonometria" },
   { id: "lista-geometry", area: "geometry", title: "Lista de geometria plana", summary: "Distâncias, ângulos, áreas e circunferência" },
   { id: "lista-solids", area: "solids", title: "Lista de sólidos", summary: "Volumes, áreas, Euler e seções" },
+  { id: "lista-stats", area: "stats", title: "Lista de estatística e probabilidade", summary: "Medidas, dados, moedas, urnas, binomial e normal" },
   { id: "lista-mix", area: "mix", title: "Revisão geral", summary: "Um pouco de tudo, para revisar antes da prova" },
 ];
 

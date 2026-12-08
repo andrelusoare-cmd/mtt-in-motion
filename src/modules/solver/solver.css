@@ -1,0 +1,130 @@
+/* ---------- Resolvedor de questões ---------- */
+.sv-canvas { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+.sv-canvas canvas { position: absolute; inset: 0; touch-action: none; }
+
+.sv-side { padding-bottom: 24px; }
+.sv-muted { color: var(--text-2); font-size: 13px; line-height: 1.5; margin: 0 16px 12px; }
+
+/* Cabeçalho com o enunciado */
+.sv-head { padding: 18px 16px 10px; border-bottom: 1px solid var(--line); }
+.sv-head h2 { margin: 6px 0 8px; font-size: 17px; line-height: 1.3; }
+.sv-source {
+  display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--accent); background: var(--accent-soft); padding: 3px 8px; border-radius: 99px;
+}
+.sv-statement { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.6; }
+.sv-choices { margin: 8px 0 0; padding-left: 0; list-style: none; display: grid; gap: 4px; font-size: 13.5px; color: var(--text-2); }
+.sv-note { margin: 10px 0 0; font-size: 12.5px; color: var(--text-3); font-style: italic; }
+
+/* Passos */
+.sv-steps { list-style: none; margin: 0; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+.sv-step { border-radius: var(--radius); border: 1px solid transparent; }
+.sv-step.on { border-color: color-mix(in srgb, var(--accent) 45%, var(--surface)); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+.sv-step-head {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: none; background: none;
+  text-align: left; cursor: pointer; border-radius: var(--radius); color: var(--text-2);
+}
+.sv-step-head:hover { background: var(--surface2); color: var(--text); }
+.sv-step.on .sv-step-head { color: var(--text); font-weight: 600; }
+.sv-step-n {
+  width: 24px; height: 24px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%;
+  font-size: 12px; font-weight: 700; background: var(--surface3); color: var(--text-2);
+}
+.sv-step.done .sv-step-n { background: color-mix(in srgb, var(--success) 22%, var(--surface)); color: var(--success); }
+.sv-step.on .sv-step-n { background: var(--accent-strong); color: #fff; }
+.sv-step-n.bad { box-shadow: 0 0 0 2px var(--danger); }
+.sv-step.answer .sv-step-n { background: color-mix(in srgb, var(--success) 22%, var(--surface)); color: var(--success); }
+.sv-step-title { font-size: 14px; }
+.sv-step-body { padding: 0 12px 12px 44px; font-size: 14px; line-height: 1.65; color: var(--text); animation: sv-in 0.25s ease; }
+.sv-step-body p { margin: 0 0 8px; }
+.sv-answer { font-size: 17px; }
+.sv-checks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.sv-check {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 4px 9px; border-radius: 8px;
+  background: var(--bg); border: 1px solid var(--line);
+}
+.sv-check em { font-style: normal; color: var(--text-3); font-size: 11.5px; }
+.sv-check.ok { color: var(--success); border-color: color-mix(in srgb, var(--success) 35%, var(--surface)); }
+.sv-check.bad { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--surface)); }
+.sv-check .katex { color: var(--text); }
+
+/* Alertas */
+.sv-alert {
+  margin: 12px 12px 0; padding: 10px 12px; border-radius: var(--radius); font-size: 13px; line-height: 1.5;
+  border: 1px solid color-mix(in srgb, var(--danger) 50%, var(--surface)); background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+}
+.sv-alert-head { display: flex; align-items: center; gap: 7px; font-weight: 700; color: var(--danger); margin-bottom: 4px; }
+.sv-alert p { margin: 0 0 8px; color: var(--text-2); }
+.sv-alert ul { margin: 0 0 8px; padding-left: 18px; color: var(--text-2); }
+
+/* Nova questão */
+.sv-new-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 12px 6px 16px; }
+.sv-new-head h2 { margin: 0; font-size: 16px; }
+.sv-howto { list-style: none; margin: 0; padding: 0 12px; display: flex; flex-direction: column; gap: 16px; }
+.sv-howto li { display: flex; gap: 10px; font-size: 13.5px; line-height: 1.5; color: var(--text-2); }
+.sv-howto li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.sv-howto b { color: var(--text); font-weight: 600; }
+.sv-num {
+  width: 24px; height: 24px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 12.5px;
+}
+.sv-text {
+  width: 100%; box-sizing: border-box; resize: vertical; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--bg); color: var(--text); padding: 9px 10px; font: inherit; font-size: 13.5px; outline: none;
+}
+.sv-text:focus { border-color: var(--accent); }
+.sv-text.mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 12px; }
+.sv-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.sv-wide { justify-content: center; }
+
+/* Sobre a figura */
+.sv-top {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 40px);
+  display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 12px; white-space: nowrap;
+  background: color-mix(in srgb, var(--surface) 90%, transparent); backdrop-filter: blur(10px);
+  border: 1px solid var(--border); box-shadow: var(--shadow); pointer-events: none;
+}
+.sv-top-step { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); }
+.sv-top-title { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+
+.sv-formula {
+  position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); max-width: calc(100% - 40px);
+  padding: 4px 22px; border-radius: 14px; pointer-events: none; overflow-x: auto;
+  background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(10px);
+  border: 1px solid var(--border); box-shadow: var(--shadow); animation: sv-rise 0.45s ease both; animation-delay: 0.3s;
+}
+.sv-formula-tex .katex-display { margin: 10px 0; }
+.sv-formula-tex .katex { font-size: 1.45em; }
+.sv-formula-answer { padding: 12px 4px; font-size: 20px; }
+
+.sv-player {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(10px);
+  border: 1px solid var(--border); box-shadow: var(--shadow);
+}
+.sv-player .icon-btn:disabled { opacity: 0.35; cursor: default; }
+.sv-player .icon-btn.on { color: var(--accent); background: var(--accent-soft); }
+.sv-play {
+  width: 38px; height: 38px; border-radius: 50%; border: none; display: grid; place-items: center; cursor: pointer;
+  background: var(--accent-strong); color: #fff; margin: 0 2px;
+}
+.sv-play:hover { background: var(--accent); }
+.sv-dots { display: flex; align-items: center; gap: 5px; margin: 0 8px; }
+.sv-dot { width: 9px; height: 9px; padding: 0; border-radius: 99px; border: none; background: var(--surface3); cursor: pointer; transition: width 0.2s, background 0.2s; }
+.sv-dot.done { background: color-mix(in srgb, var(--accent) 55%, var(--surface3)); }
+.sv-dot.on { width: 22px; background: var(--accent); }
+.sv-sep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; }
+
+.sv-moved {
+  position: absolute; right: 14px; top: 64px; max-width: 300px; font-size: 12.5px; line-height: 1.45; color: var(--text-2);
+  padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--border);
+}
+.sv-moved button { border: none; background: none; color: var(--accent); cursor: pointer; padding: 0; font: inherit; font-weight: 600; }
+.sv-toast {
+  position: absolute; left: 50%; top: 66px; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px;
+  background: var(--surface3); border: 1px solid var(--border-strong); box-shadow: var(--shadow); font-size: 13px;
+}
+
+@keyframes sv-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes sv-rise { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }

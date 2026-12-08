@@ -73,7 +73,7 @@ No app desktop são usadas as janelas nativas do sistema (plugins `dialog` e `fs
 - Depois de apertar **Gravar**, a pessoa usa o app normalmente: sliders animados, rotação do sólido, planificação, passos do roteiro. A pílula embaixo mostra o tempo e tem **Parar e salvar** (Ctrl+Shift+Espaço) e **Descartar**.
 - Com um roteiro do modo aula aberto, título e legenda vêm do passo atual. A opção **Gravar o roteiro inteiro sozinho** avança os passos com o tempo de leitura de cada um; nos exercícios mostra o enunciado com “Pause e tente resolver” e depois a resolução.
 - Enquadramento **Preencher** (recorta as laterais da tela larga) ou **Mostrar tudo**; cores **Escuro** ou **Claro**; duração livre ou 15, 30 e 60 s.
-- Funções e Geometria plana são redesenhadas em alta resolução; Sólidos 3D renderiza a cena na resolução do vídeo; Geometria espacial e os laboratórios copiam o canvas da tela (com os rótulos).
+- Funções e Geometria plana são redesenhadas em alta resolução; as cenas 3D que exportam imagem são renderizadas na resolução do vídeo; o que ainda não exporta imagem entra copiando o canvas da tela (com os rótulos).
 - A gravação usa WebCodecs + [Mediabunny](https://mediabunny.dev) (carregado só na hora de gravar). Sem WebCodecs, cai para o MediaRecorder (MP4 ou, em último caso, WebM). Mantenha a janela visível durante a gravação: com ela minimizada o sistema pausa a animação.
 
 ## Estrutura

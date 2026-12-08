@@ -8,6 +8,8 @@ import { MathTex } from "../../../components/MathTex";
 import { theme } from "../../../theme/tokens";
 import { SOLID_COLORS } from "../theme";
 import { LAB_COLORS, lineMaterial, polyline } from "./LabScene";
+import { bool, isObj, num } from "../../../shell/documents";
+import { labSceneDoc, useLabDocument } from "./labDocs";
 import { fmt, LabToolbar, Slider, tnum, useLabScene } from "./ui";
 
 const H = 4; // altura de cada folha do cone
@@ -30,6 +32,8 @@ const PRESETS: { label: string; beta: (gamma: number) => number; s: number }[] =
   { label: "Hipérbole", beta: () => 90, s: 0.8 },
   { label: "Pelo vértice", beta: (g) => Math.min(89, g + 15), s: 0 },
 ];
+
+const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
 export function ConicsLab() {
   const { hostRef, scene } = useLabScene();
@@ -57,6 +61,23 @@ export function ConicsLab() {
     : beta < gamma ? `o plano (${beta}°) é menos inclinado que a geratriz (${gamma}°)`
     : beta === gamma ? `o plano é paralelo à geratriz (${gamma}°)`
     : `o plano (${beta}°) é mais inclinado que a geratriz (${gamma}°)`;
+
+  // ---------- Salvar / abrir / exportar ----------
+  const doc = labSceneDoc(scene, hostRef.current);
+  useLabDocument("conicas", {
+    suggestedName: () => "conicas",
+    serialize: () => ({ alpha, beta, s, clip, camera: doc.camera() }),
+    load: (d) => {
+      if (!isObj(d)) throw new Error("O arquivo do laboratório de cônicas está incompleto.");
+      setAlpha(Math.round(clamp(num(d.alpha, 30), 15, 60)));
+      setBeta(Math.round(clamp(num(d.beta, 35), 0, 90)));
+      setS(clamp(num(d.s, 1.2), -3, 3));
+      setClip(bool(d.clip, false));
+      doc.restoreCamera(d.camera);
+    },
+    imageSize: doc.imageSize,
+    renderCanvas: doc.renderCanvas,
+  });
 
   return (
     <div className="workspace solids">

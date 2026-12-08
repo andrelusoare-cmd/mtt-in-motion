@@ -7,8 +7,9 @@ import { SolidsWorkspace } from "./modules/solids/SolidsWorkspace";
 import { SolverWorkspace } from "./modules/solver/SolverWorkspace";
 import { SpaceWorkspace } from "./modules/space/SpaceWorkspace";
 import { StatsWorkspace } from "./modules/stats/StatsWorkspace";
-import { LessonLauncher, LessonLibrary, LessonPanel, LessonProvider, useLessonMode } from "./modules/lesson/LessonMode";
-import { onScene } from "./modules/lesson/scene";
+import { LessonLibrary } from "./modules/lesson/Library";
+import { LessonLauncher, LessonPanel, LessonProvider, useLessonMode } from "./modules/lesson/LessonMode";
+import { onScene, setSnapshotLoader } from "./modules/lesson/scene";
 import { DocumentRegistry, type DocumentHandler, type ModuleId } from "./shell/documents";
 import { FileMenu } from "./shell/FileMenu";
 import { ModuleActive, TopbarSlot } from "./shell/TopbarActions";
@@ -42,6 +43,11 @@ function Shell() {
 
   // O modo aula troca de aba quando um passo mostra algo em outro módulo
   useEffect(() => onScene((s) => setActive(s.module)), []);
+  // Cenas capturadas pelo editor de roteiros: o estado da aba, igual ao de um arquivo .mtt
+  useEffect(() => {
+    setSnapshotLoader((m, data) => documents.get(m)?.current?.load(data));
+    return () => setSnapshotLoader(null);
+  }, [documents]);
 
   return (
     <DocumentRegistry.Provider value={documents}>
@@ -73,7 +79,7 @@ function Shell() {
             </div>
           ))}
         </TopbarSlot.Provider>
-        <LessonPanel />
+        <LessonPanel active={active} />
       </div>
       <LessonLibrary />
     </div>

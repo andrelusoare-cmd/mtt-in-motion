@@ -46,14 +46,26 @@ O ícone do app vem de `src-tauri/icons/source/app-icon.svg`. Para trocá-lo, ed
 
 Botão **Modo aula** na barra superior. Abre uma biblioteca com:
 
-- **Roteiros de aula** (10): funções afim, quadrática, exponencial/logaritmo e trigonometria; distância e ponto médio, ângulos dos polígonos e circunferência; prismas e Euler, volumes de corpos redondos e seções planas. Cada passo mostra uma cena pronta no módulo certo (expressões com sliders animando, construções de geometria, sólidos com planificação ou corte) e intercala exercícios.
+- **Banco de aulas** (42): aulas prontas para a 1ª, 2ª e 3ª séries, organizadas por tema (funções, sequências e álgebra, matemática financeira, trigonometria, geometria plana, analítica e espacial, estatística, probabilidade e combinatória), marcadas com as habilidades da BNCC (EM13MAT...) e com três revisões no nível do ENEM. Busca por palavra, código da BNCC ou título de passo, e filtros por série, tema, nível e habilidade. Qualquer aula pode ser apresentada como está ou duplicada para editar (`src/modules/lesson/bank.ts`, habilidades em `bncc.ts`).
+- **Minhas aulas**: as aulas criadas ou duplicadas pelo professor, guardadas no computador (armazenamento local) e exportáveis num arquivo `.mttaula` para levar a outra máquina ou passar a um colega.
 - **Listas de exercícios** (funções, geometria, sólidos e revisão geral): 8 exercícios sorteados com números novos a cada vez.
 
 Exercícios: 26 tipos com números sorteados (`src/modules/lesson/exercises.ts`). A conferência aceita vírgula decimal, frações, `√`, `π`, listas (`-1; 3`) e pares (`(2; -1)`), e dá retorno específico (sinal trocado, ordem do par, raízes faltando). Há dica, resolução passo a passo e "Outro parecido". Enquanto o exercício não é respondido, os painéis laterais dos módulos ficam ocultos para não entregar a resposta.
 
 Apresentação: tela cheia (janela do Tauri ou Fullscreen API), painéis laterais ocultos e textos maiores. Setas, espaço e PageUp/PageDown (passador de slides) navegam; Esc sai.
 
-Para criar um roteiro novo, acrescente um `Lesson` em `src/modules/lesson/lessons.ts`. Cada passo pode ter `scene` (o que mostrar), `text` (parágrafos com `$LaTeX$` e `**negrito**`) e `exercise` (id de um gerador).
+### Editor de roteiros
+
+Abre ao criar uma aula ou duplicar uma do banco, e fica no lugar do painel da aula, com as abas do app livres ao lado. Em cada passo:
+
+- **Texto** com fórmulas (`$...$`) e **negrito**, com botões para fração, potência, raiz, π, ≤, ≥, ° e letras gregas, e prévia ao vivo. `\$` escreve um cifrão (R\$ 30).
+- **Cena**: o botão **Capturar** guarda o estado completo da aba aberta (o mesmo de um arquivo `.mtt`), então funciona em todas as abas, inclusive Geometria espacial, Resolver e os laboratórios de sólidos. "Mostrar" carrega a cena de volta.
+- **Exercício do app** (um dos geradores, com opção de números fixos para a turma toda) ou **questão própria**: enunciado, resposta (número, vários valores, ponto ou alternativas), dica, resolução e uma cena opcional para depois da resposta. As respostas são contas na notação do app (`π·r²`, `2√3`, `a/b`) e a correção aceita valores equivalentes.
+- **Números sorteados** nas questões próprias: `a = 2..9`, `b = -5..5 ≠ 0`, `h = 0..3 passo 0,5`, `k = {2; 3; 5}`, `c = a*b` (contas com as anteriores) e intervalos que dependem de outras variáveis (`a = b + 1..b + 4`). No texto, `[[a]]`, `[[2*a]]` ou `[[+b]]` (com sinal, para montar expressões); o coeficiente 1 some antes de uma letra. A prévia "Como o aluno vê" mostra a questão sorteada com a resposta, e "Outro parecido" gera novos números na aula.
+
+A aula é salva a cada mudança. "Testar passo" apresenta a partir do passo aberto, e o botão de voltar retorna ao editor. Durante qualquer roteiro, o lápis no painel abre a aula no editor (as do banco são duplicadas antes).
+
+Para escrever aulas no código, acrescente um `Lesson` em `src/modules/lesson/bank.ts` (as cenas e questões usam o mesmo formato do editor).
 
 ## Estatística e probabilidade
 
@@ -105,6 +117,6 @@ No app desktop são usadas as janelas nativas do sistema (plugins `dialog` e `fs
 - `src/modules/functions/`: plotador de funções
 - `src/modules/geometry/`: geometria plana
 - `src/modules/solids/`: sólidos 3D
-- `src/modules/lesson/`: modo aula (roteiros, exercícios, conferência de respostas, apresentação)
+- `src/modules/lesson/`: modo aula (banco de aulas, editor de roteiros, questões do professor, exercícios, conferência de respostas, apresentação)
 - `src/modules/space/`: geometria espacial (pontos, retas e planos no espaço)
 - `src/plot/`: utilitários 2D compartilhados (viewport, grade, eixos)

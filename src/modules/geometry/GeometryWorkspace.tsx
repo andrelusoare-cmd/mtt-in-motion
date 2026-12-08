@@ -491,7 +491,7 @@ export function GeometryWorkspace() {
 
   // Modo aula: mostra a construção pedida pelo roteiro
   useSceneHandler("geometry", (s) => {
-    commit(s.build());
+    commit(s.objects ? structuredClone(s.objects) : s.build?.() ?? []);
     setTool("move"); setSelected(null); setExamplesOpen(false);
     setOpts((o) => ({ ...o, measures: !!s.measures }));
     animateTo(s.view ?? HOME);

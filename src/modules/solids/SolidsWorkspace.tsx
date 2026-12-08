@@ -8,7 +8,7 @@ import { formatNumber } from "../../plot/renderer";
 import { bool, isObj, num, oneOf, useDocument, type DocumentHandler } from "../../shell/documents";
 import { styleBackground } from "../../shell/exportStyles";
 import { ModuleActive, TopbarActions } from "../../shell/TopbarActions";
-import { onScene, useSceneHandler } from "../lesson/scene";
+import { isSnapshot, onScene, useSceneHandler } from "../lesson/scene";
 import {
   buildModel, defaultValues, eulerCounts, fullName, measures, SOLIDS, solidInfo, type ParamDef, type SolidKind,
   type SolidModel,
@@ -511,7 +511,7 @@ export function SolidsWorkspace() {
   const [lab, setLab] = useState<LabId>("solidos");
   const [labDocs] = useState(() => new Map<LabId, RefObject<DocumentHandler>>());
   // O modo aula mostra sólidos no construtor
-  useEffect(() => onScene((s) => { if (s.module === "solids") setLab("solidos"); }), []);
+  useEffect(() => onScene((s) => { if (s.module === "solids" && !isSnapshot(s)) setLab("solidos"); }), []);
 
   // O arquivo guarda qual laboratório estava aberto e o estado dele
   const current = () => {

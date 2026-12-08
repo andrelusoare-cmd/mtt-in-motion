@@ -1,14 +1,18 @@
 import {
   ArrowLeft, ArrowRight, Box, ChartColumn, Check, ChevronLeft, ChevronRight, Dices, Eye, GraduationCap, Lightbulb, LineChart,
-  ListChecks, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, Presentation, RefreshCw, RotateCcw, Shapes, Shuffle,
-  Sparkles, X, type LucideIcon,
+  ListChecks, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, Pencil, Presentation, RefreshCw, RotateCcw, Shapes, Shuffle,
+  Sparkles, Undo2, X, type LucideIcon,
 } from "lucide-react";
 import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MathTex } from "../../components/MathTex";
 import { check, type Verdict } from "./answer";
 import { genById, newSeed, rng, type Area, type Exercise } from "./exercises";
-import { AREA_LABEL, buildList, LESSONS, LISTS, type Lesson, type ListDef, type Step } from "./lessons";
-import { showScene, type Scene } from "./scene";
+import { AREA_LABEL, buildList, LISTS, type Lesson, type Step } from "./lessons";
+import { LessonEditor } from "./LessonEditor";
+import { duplicate, getMyLesson, saveMyLesson } from "./myLessons";
+import { hasRandom, makeQuestion } from "./questions";
+import { showScene, type AnyModule, type Scene } from "./scene";
+import { splitRich } from "../../shell/video/richText";
 import { handleLessonCommands, publishLesson, type LessonCommand } from "../../shell/video/lessonBus";
 import "./lesson.css";
 
@@ -18,8 +22,14 @@ import "./lesson.css";
 
 interface LessonCtx {
   lesson: Lesson | null;
+  /** Passo em que a aula começa (o editor testa a partir do passo aberto). */
+  startAt: number;
   /** Muda a cada aula aberta (para recomeçar o painel do zero). */
   run: number;
+  /** Aula aberta no editor de roteiros. */
+  editing: Lesson | null;
+  edit: (l: Lesson) => void;
+  closeEditor: () => void;
   libraryOpen: boolean;
   presenting: boolean;
   showPanels: boolean;
@@ -28,7 +38,7 @@ interface LessonCtx {
   setQuiz: (on: boolean) => void;
   openLibrary: () => void;
   closeLibrary: () => void;
-  start: (l: Lesson) => void;
+  start: (l: Lesson, at?: number) => void;
   close: () => void;
   setPresenting: (on: boolean) => void;
   setShowPanels: (on: boolean) => void;
@@ -56,6 +66,8 @@ async function setFullscreen(on: boolean) {
 
 export function LessonProvider({ children }: { children: ReactNode }) {
   const [lesson, setLesson] = useState<Lesson | null>(null);
+  const [startAt, setStartAt] = useState(0);
+  const [editing, setEditing] = useState<Lesson | null>(null);
   const [run, setRun] = useState(0);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [presenting, setPresentingRaw] = useState(false);
@@ -76,14 +88,16 @@ export function LessonProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<LessonCtx>(() => ({
-    lesson, run, libraryOpen, presenting, showPanels, quiz, setQuiz,
+    lesson, startAt, run, libraryOpen, presenting, showPanels, quiz, setQuiz, editing,
+    edit: (l) => { setEditing(l); setLesson(null); setQuiz(false); setLibraryOpen(false); setRun((r) => r + 1); },
+    closeEditor: () => setEditing(null),
     openLibrary: () => setLibraryOpen(true),
     closeLibrary: () => setLibraryOpen(false),
-    start: (l) => { setLesson(l); setRun((r) => r + 1); setLibraryOpen(false); },
+    start: (l, at = 0) => { setLesson(l); setStartAt(at); setRun((r) => r + 1); setLibraryOpen(false); },
     close: () => { setLesson(null); setQuiz(false); if (presenting) setPresenting(false); },
     setPresenting,
     setShowPanels,
-  }), [lesson, run, libraryOpen, presenting, showPanels, quiz, setPresenting]);
+  }), [lesson, startAt, run, libraryOpen, presenting, showPanels, quiz, editing, setPresenting]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -110,111 +124,18 @@ export function LessonLauncher() {
 /* ------------------------------------------------------------------ */
 
 export function Rich({ text }: { text: string }) {
-  const parts = text.split(/(\$[^$]+\$|\*\*[^*]+\*\*)/g);
   return (
     <>
-      {parts.map((p, i) =>
-        p.startsWith("$") && p.endsWith("$") && p.length > 1 ? <MathTex key={i} tex={p.slice(1, -1)} />
-          : p.startsWith("**") ? <b key={i}>{p.slice(2, -2)}</b>
-          : <Fragment key={i}>{p}</Fragment>,
+      {splitRich(text).map((p, i) =>
+        p.kind === "math" ? <MathTex key={i} tex={p.value} />
+          : p.kind === "bold" ? <b key={i}>{p.value}</b>
+          : <Fragment key={i}>{p.value}</Fragment>,
       )}
     </>
   );
 }
 
-const AREA_ICON: Record<Area | "mix", LucideIcon> = { functions: LineChart, geometry: Shapes, solids: Box, stats: ChartColumn, mix: Shuffle };
-
-/* ------------------------------------------------------------------ */
-/* Biblioteca                                                          */
-/* ------------------------------------------------------------------ */
-
-export function LessonLibrary() {
-  const { libraryOpen, closeLibrary, start, setPresenting } = useLessonMode();
-  const [tab, setTab] = useState<"roteiros" | "listas">("roteiros");
-  const [present, setPresent] = useState(false);
-
-  useEffect(() => {
-    if (!libraryOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeLibrary();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [libraryOpen, closeLibrary]);
-
-  if (!libraryOpen) return null;
-
-  const begin = (l: Lesson) => { start(l); if (present) setPresenting(true); };
-  const areas: Area[] = ["functions", "geometry", "solids", "stats"];
-
-  return (
-    <div className="lesson-backdrop" onPointerDown={(e) => e.target === e.currentTarget && closeLibrary()}>
-      <div className="lesson-library" role="dialog" aria-label="Modo aula">
-        <header>
-          <div className="ll-title">
-            <div className="ll-icon"><GraduationCap size={20} /></div>
-            <div>
-              <h2>Modo aula</h2>
-              <p>Roteiros passo a passo para apresentar e exercícios com correção na hora.</p>
-            </div>
-          </div>
-          <button className="icon-btn" title="Fechar (Esc)" onClick={closeLibrary}><X size={18} /></button>
-        </header>
-
-        <div className="ll-bar">
-          <div className="tabs">
-            <button className={`tab ${tab === "roteiros" ? "on" : ""}`} onClick={() => setTab("roteiros")}><Presentation size={15} /> Roteiros de aula</button>
-            <button className={`tab ${tab === "listas" ? "on" : ""}`} onClick={() => setTab("listas")}><ListChecks size={15} /> Listas de exercícios</button>
-          </div>
-          <label className="ll-present">
-            <input type="checkbox" checked={present} onChange={(e) => setPresent(e.target.checked)} />
-            Começar em tela cheia
-          </label>
-        </div>
-
-        <div className="ll-body">
-          {tab === "roteiros" ? areas.map((a) => {
-            const Icon = AREA_ICON[a];
-            return (
-              <section key={a}>
-                <h3><Icon size={15} /> {AREA_LABEL[a]}</h3>
-                <div className="ll-grid">
-                  {LESSONS.filter((l) => l.area === a).map((l) => {
-                    const ex = l.steps.filter((s) => s.exercise).length;
-                    return (
-                      <button key={l.id} className={`ll-card area-${a}`} onClick={() => begin(l)}>
-                        <span className="ll-card-title">{l.title}</span>
-                        <span className="ll-card-sub">{l.summary}</span>
-                        <span className="ll-card-meta">{l.steps.length} passos · {ex} {ex === 1 ? "exercício" : "exercícios"}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            );
-          }) : (
-            <section>
-              <p className="ll-help">
-                Cada lista sorteia 8 exercícios com números novos. Os alunos respondem e o app confere na hora,
-                aceitando vírgula decimal, frações, raízes (√) e π.
-              </p>
-              <div className="ll-grid">
-                {LISTS.map((d: ListDef) => {
-                  const Icon = AREA_ICON[d.area];
-                  return (
-                    <button key={d.id} className={`ll-card area-${d.area}`} onClick={() => begin(buildList(d))}>
-                      <span className="ll-card-title"><Icon size={15} /> {d.title}</span>
-                      <span className="ll-card-sub">{d.summary}</span>
-                      <span className="ll-card-meta"><Dices size={13} /> 8 exercícios sorteados</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
+export const AREA_ICON: Record<Area | "mix", LucideIcon> = { functions: LineChart, geometry: Shapes, solids: Box, stats: ChartColumn, mix: Shuffle };
 
 /* ------------------------------------------------------------------ */
 /* Painel da aula                                                      */
@@ -235,27 +156,34 @@ const freshEx = (seed: number): ExState => ({ seed, input: "", choice: null, att
 
 function initialStates(l: Lesson): Record<number, ExState> {
   const out: Record<number, ExState> = {};
-  l.steps.forEach((s, i) => { if (s.exercise) out[i] = freshEx(s.seed ?? newSeed()); });
+  l.steps.forEach((s, i) => { if (isExercise(s)) out[i] = freshEx(s.seed ?? newSeed()); });
   return out;
 }
 
-const makeExercise = (s: Step, st: ExState): Exercise => genById(s.exercise!).make(rng(st.seed));
+const isExercise = (s: Step) => !!(s.exercise || s.question);
 
-export function LessonPanel() {
-  const { lesson, run } = useLessonMode();
-  return lesson ? <LessonPlayer key={run} lesson={lesson} /> : null;
+/** Exercício de um passo: sorteado por um gerador do app ou escrito pelo professor. */
+export const makeExercise = (s: Step, seed: number): Exercise =>
+  s.question ? makeQuestion(s.question, rng(seed), s.scene, s.reveal) : genById(s.exercise!).make(rng(seed));
+
+/** Painel à direita: a aula em andamento ou o editor de roteiros. */
+export function LessonPanel({ active }: { active: AnyModule }) {
+  const { lesson, run, editing, startAt } = useLessonMode();
+  if (lesson) return <LessonPlayer key={run} lesson={lesson} startAt={startAt} />;
+  if (editing) return <LessonEditor key={run} initial={editing} active={active} />;
+  return null;
 }
 
-function LessonPlayer({ lesson }: { lesson: Lesson }) {
-  const { close, presenting, setPresenting, showPanels, setShowPanels, openLibrary, start, setQuiz } = useLessonMode();
-  const [index, setIndex] = useState(0);
+function LessonPlayer({ lesson, startAt }: { lesson: Lesson; startAt: number }) {
+  const { close, presenting, setPresenting, showPanels, setShowPanels, openLibrary, start, setQuiz, editing, edit } = useLessonMode();
+  const [index, setIndex] = useState(Math.min(startAt, lesson.steps.length - 1));
   const [done, setDone] = useState(false);
   const [states, setStates] = useState<Record<number, ExState>>(() => initialStates(lesson));
   const bodyRef = useRef<HTMLDivElement>(null);
 
   const exercises = useMemo(() => {
     const m = new Map<number, Exercise>();
-    lesson.steps.forEach((s, i) => { if (s.exercise && states[i]) m.set(i, makeExercise(s, states[i])); });
+    lesson.steps.forEach((s, i) => { if (isExercise(s) && states[i]) m.set(i, makeExercise(s, states[i].seed)); });
     return m;
   }, [lesson, states]);
 
@@ -285,7 +213,7 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
   }, [lesson, index, seedKey, done]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Esconde os painéis do módulo enquanto o exercício não foi respondido
-  const pending = !done && !!lesson.steps[index]?.exercise && !states[index]?.solved && !states[index]?.revealed;
+  const pending = !done && !!lesson.steps[index] && isExercise(lesson.steps[index]) && !states[index]?.solved && !states[index]?.revealed;
   useEffect(() => { setQuiz(pending); }, [pending, setQuiz]);
   useEffect(() => () => setQuiz(false), [setQuiz]);
 
@@ -355,7 +283,7 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
     return () => handleLessonCommands(null);
   }, []);
 
-  const exIdx = lesson.steps.map((s, i) => (s.exercise ? i : -1)).filter((i) => i >= 0);
+  const exIdx = lesson.steps.map((s, i) => (isExercise(s) ? i : -1)).filter((i) => i >= 0);
   const solved = exIdx.filter((i) => states[i]?.solved).length;
   const AreaIcon = AREA_ICON[lesson.area];
 
@@ -385,7 +313,18 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
           <button className="icon-btn" title={presenting ? "Sair da apresentação (Esc)" : "Apresentar em tela cheia"} onClick={() => setPresenting(!presenting)}>
             {presenting ? <Minimize2 size={17} /> : <Presentation size={17} />}
           </button>
-          <button className="icon-btn" title="Fechar a aula" onClick={close}><X size={17} /></button>
+          {lesson.kind === "roteiro" && !presenting && (
+            <button
+              className="icon-btn"
+              title={lesson.custom ? "Editar esta aula" : "Duplicar e editar esta aula"}
+              onClick={() => edit(lesson.custom ? (getMyLesson(lesson.id) ?? lesson) : saveMyLesson(duplicate(lesson)))}
+            >
+              <Pencil size={16} />
+            </button>
+          )}
+          <button className="icon-btn" title={editing ? "Voltar ao editor" : "Fechar a aula"} onClick={close}>
+            {editing ? <Undo2 size={17} /> : <X size={17} />}
+          </button>
         </div>
       </header>
       <h2 className="lp-title">{lesson.title}</h2>
@@ -395,7 +334,7 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
           const es = states[i];
           const cls = [
             i === index && !done ? "on" : "",
-            s.exercise ? "ex" : "",
+            isExercise(s) ? "ex" : "",
             es?.solved ? "ok" : es?.revealed ? "seen" : "",
           ].join(" ");
           return <button key={i} className={cls} title={s.title} onClick={() => { setDone(false); setIndex(i); }} />;
@@ -417,7 +356,7 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
                 st={st}
                 onPatch={patch}
                 onReveal={() => ex.reveal && showScene(ex.reveal)}
-                onAnother={() => patch(freshEx(newSeed()))}
+                onAnother={step.exercise || (step.question && hasRandom(step.question)) ? () => patch(freshEx(newSeed())) : undefined}
               />
             )}
             {step.note && !presenting && <p className="lp-note"><Lightbulb size={14} /> <span><Rich text={step.note} /></span></p>}
@@ -456,7 +395,7 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
 /* ------------------------------------------------------------------ */
 
 function ExerciseBox({ ex, st, onPatch, onReveal, onAnother }: {
-  ex: Exercise; st: ExState; onPatch: (p: Partial<ExState>) => void; onReveal: () => void; onAnother: () => void;
+  ex: Exercise; st: ExState; onPatch: (p: Partial<ExState>) => void; onReveal: () => void; onAnother?: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const finished = st.solved || st.revealed;
@@ -540,7 +479,7 @@ function ExerciseBox({ ex, st, onPatch, onReveal, onAnother }: {
         {!finished && st.attempts > 0 && (
           <button className="btn small ghost" onClick={() => { onPatch({ revealed: true }); onReveal(); }}><Eye size={14} /> Ver resolução</button>
         )}
-        <button className="btn small ghost" onClick={onAnother} title="Mesmo tipo de exercício, com outros números"><Dices size={14} /> Outro parecido</button>
+        {onAnother && <button className="btn small ghost" onClick={onAnother} title="Mesmo tipo de exercício, com outros números"><Dices size={14} /> Outro parecido</button>}
       </div>
     </div>
   );
@@ -551,7 +490,7 @@ function ExerciseBox({ ex, st, onPatch, onReveal, onAnother }: {
 /* ------------------------------------------------------------------ */
 
 function Summary({ lesson, states, onGo }: { lesson: Lesson; states: Record<number, ExState>; onGo: (i: number) => void }) {
-  const ex = lesson.steps.map((s, i) => ({ s, i, st: states[i] })).filter((x) => x.s.exercise);
+  const ex = lesson.steps.map((s, i) => ({ s, i, st: states[i] })).filter((x) => isExercise(x.s));
   const solved = ex.filter((x) => x.st?.solved).length;
   const first = ex.filter((x) => x.st?.solved && x.st.attempts === 1).length;
   return (

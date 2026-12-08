@@ -4,6 +4,7 @@
  * Textos: parágrafos com fórmulas entre $...$ e **negrito**.
  */
 import { GENERATORS, newSeed, type Area } from "./exercises";
+import type { Question } from "./questions";
 import { geo, type Scene } from "./scene";
 
 export interface Step {
@@ -12,11 +13,35 @@ export interface Step {
   scene?: Scene;
   /** Exercício (id do gerador). */
   exercise?: string;
+  /** Questão escrita pelo professor (no lugar de um gerador). */
+  question?: Question;
+  /** Cena mostrada depois que a questão do professor é respondida. */
+  reveal?: Scene;
   /** Semente fixa: o mesmo exercício para a turma toda. */
   seed?: number;
   /** Sugestão para o professor (aparece discreta). */
   note?: string;
 }
+
+export type Grade = 1 | 2 | 3;
+export type Level = "base" | "vestibular";
+export type Theme =
+  | "funcoes" | "algebra" | "financeira" | "trigonometria" | "plana" | "analitica"
+  | "espacial" | "estatistica" | "probabilidade" | "combinatoria";
+
+export const THEMES: { id: Theme; label: string }[] = [
+  { id: "funcoes", label: "Funções" },
+  { id: "algebra", label: "Sequências e álgebra" },
+  { id: "financeira", label: "Matemática financeira" },
+  { id: "trigonometria", label: "Trigonometria" },
+  { id: "plana", label: "Geometria plana" },
+  { id: "analitica", label: "Geometria analítica" },
+  { id: "espacial", label: "Geometria espacial" },
+  { id: "estatistica", label: "Estatística" },
+  { id: "probabilidade", label: "Probabilidade" },
+  { id: "combinatoria", label: "Análise combinatória" },
+];
+export const themeLabel = (t?: Theme) => THEMES.find((x) => x.id === t)?.label ?? "Outros temas";
 
 export interface Lesson {
   id: string;
@@ -25,6 +50,15 @@ export interface Lesson {
   summary: string;
   kind: "roteiro" | "lista";
   steps: Step[];
+  /** Séries do ensino médio indicadas. */
+  grades?: Grade[];
+  /** Códigos das habilidades da BNCC. */
+  bncc?: string[];
+  theme?: Theme;
+  /** "vestibular": questões no nível de ENEM e vestibulares. */
+  level?: Level;
+  /** Aulas do professor (editor de roteiros). */
+  custom?: { createdAt: string; updatedAt: string; from?: string };
 }
 
 export const AREA_LABEL: Record<Area | "mix", string> = { functions: "Funções", geometry: "Geometria plana", solids: "Sólidos", stats: "Estatística e probabilidade", mix: "Revisão" };

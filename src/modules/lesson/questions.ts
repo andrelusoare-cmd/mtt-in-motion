@@ -130,6 +130,20 @@ function exactTex(expr: string, value: number, hasVars: boolean): string | undef
   }
 }
 
+/** Respostas com π viram "16π ≈ 50,27" quando o múltiplo de π é simples. */
+function piTex(expr: string, value: number): string | undefined {
+  if (!/π|pi/.test(expr) || value === 0) return undefined;
+  for (const d of [1, 2, 3, 4, 6]) {
+    const k = (value / Math.PI) * d;
+    if (Math.abs(k - Math.round(k)) < 1e-6) {
+      const n = Math.round(k);
+      const coef = Math.abs(n) === 1 ? (n < 0 ? "-" : "") : String(n);
+      return (d === 1 ? `${coef}\\pi` : `\\dfrac{${coef}\\pi}{${d}}`) + ` \\approx ${texNum(value)}`;
+    }
+  }
+  return undefined;
+}
+
 /* ------------------------------------------------------------------ */
 /* Substituição no texto                                               */
 /* ------------------------------------------------------------------ */
@@ -176,7 +190,7 @@ export function makeQuestion(q: Question, r: Rng, scene?: Scene, reveal?: Scene)
   const a = q.answer;
   if (a.type === "number") {
     const value = evalExpr(a.expr, scope);
-    answer = { type: "number", value, tex: exactTex(a.expr, value, hasVars), tol: a.tol };
+    answer = { type: "number", value, tex: exactTex(a.expr, value, hasVars) ?? piTex(a.expr, value), tol: a.tol };
   } else if (a.type === "set") {
     answer = { type: "set", values: a.exprs.map((e) => evalExpr(e, scope)).filter((v) => !Number.isNaN(v)) };
   } else if (a.type === "point") {

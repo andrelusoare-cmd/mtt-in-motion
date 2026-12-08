@@ -31,7 +31,7 @@
   font-size: 12px; font-weight: 700; background: var(--surface3); color: var(--text-2);
 }
 .sv-step.done .sv-step-n { background: color-mix(in srgb, var(--success) 22%, var(--surface)); color: var(--success); }
-.sv-step.on .sv-step-n { background: var(--accent-strong); color: #fff; }
+.sv-step.on .sv-step-n { background: var(--accent-strong); color: var(--on-accent); }
 .sv-step-n.bad { box-shadow: 0 0 0 2px var(--danger); }
 .sv-step.answer .sv-step-n { background: color-mix(in srgb, var(--success) 22%, var(--surface)); color: var(--success); }
 .sv-step-title { font-size: 14px; }
@@ -107,7 +107,7 @@
 .sv-player .icon-btn.on { color: var(--accent); background: var(--accent-soft); }
 .sv-play {
   width: 38px; height: 38px; border-radius: 50%; border: none; display: grid; place-items: center; cursor: pointer;
-  background: var(--accent-strong); color: #fff; margin: 0 2px;
+  background: var(--accent-strong); color: var(--on-accent); margin: 0 2px;
 }
 .sv-play:hover { background: var(--accent); }
 .sv-dots { display: flex; align-items: center; gap: 5px; margin: 0 8px; }

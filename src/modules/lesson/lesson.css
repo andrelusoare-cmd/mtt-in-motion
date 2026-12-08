@@ -1,21 +1,8 @@
 /* ---------- Modo aula ---------- */
 .app-body { flex: 1; display: flex; min-height: 0; }
 .app-body > .module { min-width: 0; }
-.lesson-launch { display: flex; gap: 4px; padding-left: 12px; border-left: 1px solid var(--line); }
+.lesson-launch { display: flex; gap: 4px; padding-left: 12px; border-left: 1px solid var(--line); flex-shrink: 0; }
 .lesson-launch .btn.icon { width: 34px; padding: 0; justify-content: center; }
-/* Barra superior cheia: nada quebra linha; em telas menores o botão vira só ícone */
-.topbar .tab, .topbar .btn { white-space: nowrap; flex-shrink: 0; }
-.topbar { gap: 16px; }
-.brand { min-width: 0; flex-shrink: 0; }
-@media (max-width: 1560px) {
-  .lesson-launch .ll-label { display: none; }
-  .brand > span { display: none; }
-}
-/* Abaixo disso, abas e laboratórios inativos mostram só o ícone (o nome fica na dica) */
-@media (max-width: 1500px) {
-  .topbar .tab:not(.on), .topbar .l-switch button:not(.on) { font-size: 0; gap: 0; }
-  .topbar .top-actions .btn.ghost { font-size: 0; gap: 0; }
-}
 .btn:disabled { opacity: 0.45; cursor: default; }
 
 /* Apresentação: esconde os painéis laterais dos módulos e as abas */
@@ -47,8 +34,8 @@
 .ll-title h2 { margin: 0; font-size: 19px; }
 .ll-title p { margin: 2px 0 0; color: var(--text-2); }
 .ll-icon {
-  width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; color: #fff;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6 60%, #ec4899);
+  width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; color: var(--accent);
+  background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
 }
 .ll-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 20px 12px; border-bottom: 1px solid var(--border); }
 .ll-present { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 13px; cursor: pointer; }
@@ -166,8 +153,8 @@
 /* Resumo */
 .lp-summary { text-align: center; }
 .lp-trophy {
-  width: 56px; height: 56px; margin: 8px auto 10px; border-radius: 16px; display: grid; place-items: center; color: #fff;
-  background: linear-gradient(135deg, #22c55e, #3ddc97);
+  width: 56px; height: 56px; margin: 8px auto 10px; border-radius: 16px; display: grid; place-items: center; color: var(--success);
+  background: color-mix(in srgb, var(--success) 14%, var(--surface2)); border: 1px solid color-mix(in srgb, var(--success) 30%, transparent);
 }
 .lp-summary h3 { margin: 0 0 6px; font-size: 20px; }
 .lp-big { margin: 0 0 4px; font-size: 16px; font-weight: 600; color: var(--success); }

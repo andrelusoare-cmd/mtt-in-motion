@@ -13,6 +13,7 @@ import { theme } from "../../../theme/tokens";
 import { THEME3D } from "../theme";
 import type { ExportStyle } from "../../../shell/exportStyles";
 import { captureWebGL, inkScene, type SavedView } from "../../../shell/sceneExport";
+import { registerLiveCanvas } from "../../../shell/video/liveCanvas";
 
 const FOV = 38;
 
@@ -104,6 +105,7 @@ export class LabScene {
     this.renderer.localClippingEnabled = true;
     this.renderer.setClearColor(0x000000, 0);
     container.appendChild(this.renderer.domElement);
+    registerLiveCanvas(this.renderer.domElement, { render: () => this.renderer.render(this.scene, this.camera) });
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;

@@ -23,6 +23,8 @@ export interface ImageOptions {
   legend: boolean;
   /** Marcar os pontos notáveis com as coordenadas. */
   points: boolean;
+  /** Onde e em que tamanho desenhar a legenda (o vídeo vertical recorta as laterais). Padrão: canto superior esquerdo. */
+  legendPlacement?: { x: number; y: number; scale: number };
 }
 
 export interface DocumentHandler {

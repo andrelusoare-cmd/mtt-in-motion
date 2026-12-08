@@ -178,12 +178,16 @@ export function drawData(pen: Pen, d: DataInput, o: DataOptions): Layout | null 
     ctx.setLineDash([3, 3]);
     for (const x of [a, b]) { ctx.beginPath(); ctx.moveTo(x, L.top - 4); ctx.lineTo(x, L.axisY); ctx.stroke(); }
     ctx.setLineDash([]);
-    text(ctx, `x̄ ± ${o.sdKind === "pop" ? "σ" : "s"}  (${br(s.mean - sd)} a ${br(s.mean + sd)})`, (a + b) / 2, L.top + 8, { color: pen.ink(C[1]), size: 11.5, align: "center", baseline: "top", halo: true });
   }
 
   if (o.chart === "histograma") drawHistogram(pen, d.values, o, L, sx);
   else if (o.chart === "barras") drawBars(pen, d.values, o, L, sx);
   else drawDots(pen, d, L, sx);
+
+  if (o.sd && Number.isFinite(sd)) {
+    const a = sx(tw("sdLo", s.mean - sd)), b = sx(tw("sdHi", s.mean + sd));
+    pill(ctx, `x̄ ± ${o.sdKind === "pop" ? "σ" : "s"}: ${br(s.mean - sd)} a ${br(s.mean + sd)}`, (a + b) / 2, L.axisY - 16, pen.ink(C[1]), { size: 11.5 });
+  }
 
   // Eixo x
   axisLine(pen, L.x0 - 8, L.x1 + 8, L.axisY, o.chart === "pontos" ? 2.4 : 1.4);

@@ -1,6 +1,7 @@
 import "@fontsource-variable/inter";
 import { Axis3d, Box, ChartColumn, LineChart, Shapes, Wand2 } from "lucide-react";
-import { useEffect, useState, type ComponentType, type RefObject } from "react";
+import { useEffect, useRef, useState, type ComponentType, type RefObject } from "react";
+import { BrandLogo } from "./brand/BrandMark";
 import { FunctionsWorkspace } from "./modules/functions/FunctionsWorkspace";
 import { GeometryWorkspace } from "./modules/geometry/GeometryWorkspace";
 import { SolidsWorkspace } from "./modules/solids/SolidsWorkspace";
@@ -13,6 +14,7 @@ import { onScene, setSnapshotLoader } from "./modules/lesson/scene";
 import { DocumentRegistry, type DocumentHandler, type ModuleId } from "./shell/documents";
 import { FileMenu } from "./shell/FileMenu";
 import { ModuleActive, TopbarSlot } from "./shell/TopbarActions";
+import { useTopbarFit } from "./shell/useTopbarFit";
 import "./styles.css";
 
 
@@ -39,6 +41,8 @@ function Shell() {
   // Cada módulo registra aqui como se salva, se abre e se exporta (menu Arquivo)
   const [documents] = useState(() => new Map<ModuleId, RefObject<DocumentHandler>>());
   const { presenting, showPanels, quiz } = useLessonMode();
+  const topbar = useRef<HTMLElement>(null);
+  useTopbarFit(topbar);
   const hidePanels = quiz || (presenting && !showPanels);
 
   // O modo aula troca de aba quando um passo mostra algo em outro módulo
@@ -52,15 +56,12 @@ function Shell() {
   return (
     <DocumentRegistry.Provider value={documents}>
     <div className={`app ${presenting ? "presenting" : ""} ${hidePanels ? "no-panels" : ""}`}>
-      <header className="topbar">
-        <div className="brand">
-          <div className="logo"><LineChart size={18} strokeWidth={2.4} /></div>
-          <span>MTT <em>in Motion</em></span>
-        </div>
+      <header className="topbar" ref={topbar}>
+        <BrandLogo />
         <nav className="tabs">
           {MODULES.map(({ id, label, icon: Icon }) => (
             <button key={id} title={label} className={`tab ${active === id ? "on" : ""}`} onClick={() => setActive(id)}>
-              <Icon size={15} /> {label}
+              <Icon size={15} /> <span className="tab-label">{label}</span>
             </button>
           ))}
         </nav>

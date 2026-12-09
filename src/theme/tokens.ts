@@ -4,42 +4,45 @@
  * e os renderizadores (Canvas 2D, Three.js) importam `theme` diretamente.
  */
 export const theme = {
-  // Superfícies
-  bg: "#0a0e17",
-  surface: "#111726",
-  surface2: "#171f31",
-  surface3: "#1f2940",
-  border: "#252f46",
-  borderStrong: "#34405c",
+  // Superfícies: grafite neutro, quase preto (sem o azul saturado de antes)
+  bg: "#0a0b0f",
+  surface: "#101217",
+  surface2: "#15181f",
+  surface3: "#1c2029",
+  border: "#22262f",
+  borderStrong: "#30353f",
 
   // Texto
-  text: "#e8ecf4",
-  text2: "#a7b0c5",
-  text3: "#6b7690",
+  text: "#eceef2",
+  text2: "#a3a9b6",
+  text3: "#6d7482",
 
-  // Destaques
-  accent: "#8b8cff",
-  accentStrong: "#6d6ef7",
-  accentSoft: "rgba(139, 140, 255, 0.14)",
+  // Destaques: menta é a cor da marca; âmbar é o "ponto em movimento" do logo
+  accent: "#6ee7c8",
+  accentStrong: "#2fd4ae",
+  accentSoft: "rgba(110, 231, 200, 0.12)",
+  /** Texto sobre botões e selos preenchidos com a cor de destaque. */
+  onAccent: "#04140f",
+  brandDot: "#ffc145",
   danger: "#ff6b81",
-  success: "#3ddc97",
+  success: "#4ade80",
 
   // Área de desenho (gráficos 2D e cena 3D)
   plot: {
-    bg: "#0c111d",
-    gridMinor: "#141b2b",
-    gridMajor: "#1e2840",
-    axis: "#8a94ad",
-    label: "#7d88a3",
-    tooltipBg: "#1a2235",
-    tooltipBorder: "#2e3a55",
+    bg: "#0c0d12",
+    gridMinor: "#14161c",
+    gridMajor: "#1e2129",
+    axis: "#848b99",
+    label: "#767d8b",
+    tooltipBg: "#171a21",
+    tooltipBorder: "#2c313b",
   },
 
   /** Cores das curvas/objetos: vivas, mas suaves no fundo escuro. */
   palette: ["#7c9cff", "#ff6b8b", "#3ddc97", "#ffc145", "#4fd1e8", "#c084fc", "#ff8c42", "#d8dee9"],
 
-  shadow: "0 1px 2px rgba(0,0,0,0.4), 0 8px 24px rgba(0,0,0,0.35)",
-  shadowLg: "0 16px 48px rgba(0,0,0,0.55)",
+  shadow: "0 1px 2px rgba(0,0,0,0.45), 0 8px 24px rgba(0,0,0,0.4)",
+  shadowLg: "0 24px 64px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.03)",
 } as const;
 
 export type Theme = typeof theme;

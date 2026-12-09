@@ -5,6 +5,7 @@
  * Zonas seguras: Reels, Shorts e TikTok cobrem o topo (~120 px), a faixa de baixo (~340 px)
  * e a coluna da direita (~140 px) com botões e o nome do perfil. O conteúdo importante fica fora delas.
  */
+import { MARK_DOT, MARK_PATH } from "../../brand/BrandMark";
 import { theme } from "../../theme/tokens";
 import { parseRich, type Run } from "./richText";
 import type { Box } from "./sources";
@@ -15,19 +16,23 @@ export const LAYOUT_H = 1920;
 export type Look = "escuro" | "claro";
 
 interface Palette {
+  /** Fundo do quadradinho do logo. */
+  tile: string; tileBorder: string;
   bg: string; bgGlow: string; card: string; cardBorder: string; text: string; text2: string; text3: string;
   accent: string; math: string; bold: string; amber: string; track: string;
 }
 
 const PALETTES: Record<Look, Palette> = {
   escuro: {
-    bg: theme.bg, bgGlow: "rgba(109, 110, 247, 0.20)", card: theme.plot.bg, cardBorder: theme.borderStrong,
+    tile: theme.surface2, tileBorder: theme.borderStrong,
+    bg: theme.bg, bgGlow: "rgba(110, 231, 200, 0.10)", card: theme.plot.bg, cardBorder: theme.borderStrong,
     text: theme.text, text2: theme.text2, text3: theme.text3, accent: theme.accent, math: "#9fd8ff", bold: "#ffffff",
     amber: "#ffc145", track: theme.surface3,
   },
   claro: {
-    bg: "#f4f6fb", bgGlow: "rgba(79, 70, 229, 0.12)", card: "#ffffff", cardBorder: "#d4dae5",
-    text: "#151b29", text2: "#3d465c", text3: "#6b7385", accent: "#4f46e5", math: "#1f5fc9", bold: "#000000",
+    tile: "#ffffff", tileBorder: "#d4dae5",
+    bg: "#f5f6f8", bgGlow: "rgba(15, 159, 128, 0.10)", card: "#ffffff", cardBorder: "#d4dae5",
+    text: "#151b29", text2: "#3d465c", text3: "#6b7385", accent: "#0d8f73", math: "#1f5fc9", bold: "#000000",
     amber: "#b57a00", track: "#dfe4ee",
   },
 };
@@ -180,28 +185,36 @@ function drawBackground(ctx: CanvasRenderingContext2D, p: Palette, t: number) {
 }
 
 function drawBrand(ctx: CanvasRenderingContext2D, p: Palette) {
-  const x = 64, y = 130, s = 46;
-  const g = ctx.createLinearGradient(x, y, x + s, y + s);
-  g.addColorStop(0, theme.accent);
-  g.addColorStop(1, theme.accentStrong);
-  ctx.fillStyle = g;
-  roundRect(ctx, { x, y, w: s, h: s }, 13);
+  // Mesma marca da barra superior (src/brand/BrandMark.tsx), desenhada a partir do traçado em 32 × 32
+  const x = 64, y = 128, s = 50, k = s / 32;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  roundRect(ctx, { x: 0.5, y: 0.5, w: 31, h: 31 }, 9);
+  ctx.fillStyle = p.tile;
   ctx.fill();
-  // Ícone de gráfico de linha
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 4.2;
-  ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.beginPath();
-  ctx.moveTo(x + 11, y + 32); ctx.lineTo(x + 20, y + 22); ctx.lineTo(x + 27, y + 28); ctx.lineTo(x + 36, y + 15);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = p.tileBorder;
   ctx.stroke();
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.strokeStyle = p.accent;
+  ctx.stroke(new Path2D(MARK_PATH));
+  ctx.fillStyle = p.amber;
+  ctx.beginPath();
+  ctx.arc(MARK_DOT.x, MARK_DOT.y, MARK_DOT.r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
   ctx.textBaseline = "middle"; ctx.textAlign = "left";
   ctx.font = `700 34px ${FONT}`;
+  ctx.letterSpacing = "-0.6px";
   ctx.fillStyle = p.text;
   ctx.fillText("MTT", x + s + 16, y + s / 2 + 1);
   const w = ctx.measureText("MTT ").width;
-  ctx.font = `italic 500 34px ${FONT}`;
-  ctx.fillStyle = p.accent;
+  ctx.font = `450 34px ${FONT}`;
+  ctx.fillStyle = p.text2;
   ctx.fillText("in Motion", x + s + 16 + w, y + s / 2 + 1);
+  ctx.letterSpacing = "0px";
 }
 
 function drawHeader(ctx: CanvasRenderingContext2D, p: Palette, f: FrameText, k: number) {
@@ -231,7 +244,7 @@ function drawBadge(ctx: CanvasRenderingContext2D, p: Palette, badge: NonNullable
   ctx.fillStyle = badge.tone === "amber" ? p.amber : p.accent;
   roundRect(ctx, b, 31);
   ctx.fill();
-  ctx.fillStyle = "#10131c";
+  ctx.fillStyle = theme.onAccent;
   ctx.textBaseline = "middle"; ctx.textAlign = "center";
   ctx.fillText(badge.text, b.x + b.w / 2, b.y + b.h / 2 + 1);
   ctx.restore();

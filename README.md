@@ -40,13 +40,14 @@ O ícone do app vem de `src-tauri/icons/source/app-icon.svg`. Para trocá-lo, ed
 - [x] Geometria espacial: pontos (clicando na grade ou por coordenadas), segmentos, retas e planos no espaço; ponto médio, paralelas, perpendiculares, projeção ortogonal e interseções; distâncias e ângulos entre pontos, retas e planos, com a posição relativa (paralelas, concorrentes, reversas...) e a fórmula usada
 - [x] 6. Salvar e abrir construções (arquivos `.mtt`) e exportar imagens PNG/SVG
 - [x] Modo aula: roteiros passo a passo, apresentação em tela cheia e exercícios com resposta verificada
+- [x] Álgebra e cálculo: derivada (tangente, secante com h → 0, gráfico de f′, máximos e mínimos), integral (área com sinal, somas de Riemann, função área), limites laterais, matrizes 2×2 como transformações do plano e sistemas lineares 2×2
 - [x] Estatística e probabilidade: dados com histograma, barras, pontos, setores e boxplot; medidas; simulações de moedas, dados, árvore, lei dos grandes números, binomial e normal
 
 ## Modo aula
 
 Botão **Modo aula** na barra superior. Abre uma biblioteca com:
 
-- **Banco de aulas** (42): aulas prontas para a 1ª, 2ª e 3ª séries, organizadas por tema (funções, sequências e álgebra, matemática financeira, trigonometria, geometria plana, analítica e espacial, estatística, probabilidade e combinatória), marcadas com as habilidades da BNCC (EM13MAT...) e com três revisões no nível do ENEM. Busca por palavra, código da BNCC ou título de passo, e filtros por série, tema, nível e habilidade. Qualquer aula pode ser apresentada como está ou duplicada para editar (`src/modules/lesson/bank.ts`, habilidades em `bncc.ts`).
+- **Banco de aulas** (47): aulas prontas para a 1ª, 2ª e 3ª séries, organizadas por tema (funções, sequências e álgebra, matemática financeira, trigonometria, geometria plana, analítica e espacial, estatística, probabilidade e combinatória), marcadas com as habilidades da BNCC (EM13MAT...) e com três revisões no nível do ENEM. Busca por palavra, código da BNCC ou título de passo, e filtros por série, tema, nível e habilidade. Qualquer aula pode ser apresentada como está ou duplicada para editar (`src/modules/lesson/bank.ts`, habilidades em `bncc.ts`).
 - **Minhas aulas**: as aulas criadas ou duplicadas pelo professor, guardadas no computador (armazenamento local) e exportáveis num arquivo `.mttaula` para levar a outra máquina ou passar a um colega.
 - **Listas de exercícios** (funções, geometria, sólidos e revisão geral): 8 exercícios sorteados com números novos a cada vez.
 
@@ -120,3 +121,17 @@ No app desktop são usadas as janelas nativas do sistema (plugins `dialog` e `fs
 - `src/modules/lesson/`: modo aula (banco de aulas, editor de roteiros, questões do professor, exercícios, conferência de respostas, apresentação)
 - `src/modules/space/`: geometria espacial (pontos, retas e planos no espaço)
 - `src/plot/`: utilitários 2D compartilhados (viewport, grade, eixos)
+
+## Álgebra e cálculo
+
+Aba **Álgebra e cálculo**, com cinco telas sobre o plano cartesiano (arrastar o fundo move, a roda do mouse dá zoom):
+
+- **Derivada.** Digite f(x) (mesma notação da aba Funções, só com a letra x). O ponto P desliza pela curva com a reta tangente e o triângulo da inclinação; a reta secante tem a distância h ajustável e o botão **h → 0** anima a secante virando tangente. O painel mostra f′(x) simbólica (math.js), f(a), f′(a), f″(a), a equação da tangente, e opcionalmente o gráfico de f′ (com rastro enquanto o ponto percorre a curva) e os máximos, mínimos e inflexões.
+- **Integral.** Limites a e b arrastáveis no eixo, área pintada com sinal (verde acima, rosa abaixo do eixo), somas de Riemann pela esquerda, direita, ponto médio e trapézios com n de 1 a 200 (o botão **Refinar** dobra n até 256), erro da soma e a função área A(x).
+- **Limite.** Pontos se aproximando de a pela esquerda e pela direita (botão **Aproximar**), tabela de valores, limites laterais estimados (número, ±∞ ou não existe) e o furo do gráfico marcado.
+- **Matrizes.** Uma matriz 2×2 deforma a grade, a casinha, o quadrado ou o círculo; as pontas de î e ĵ são arrastáveis. Mostra determinante (fator de área e orientação), inversa, autovalores e autovetores, o vetor M·v e uma descrição em palavras (rotação, reflexão, homotetia, cisalhamento, achatamento).
+- **Sistemas.** Duas equações como `2x + 3y = 7`, as retas e o ponto de encontro, a classificação (SPD, SPI, SI), a resolução por escalonamento ou Cramer, e um atalho para ver a matriz do sistema como transformação. Arrastar uma reta muda o termo independente.
+
+Salvar, exportar imagem e o vídeo funcionam como nas outras abas. No banco de aulas há 5 roteiros: taxa de variação e derivada, área e integral, limites (tema "Introdução ao cálculo"), matrizes como transformações e sistemas lineares 2×2 (tema "Sequências e álgebra"), em `src/modules/lesson/calcLessons.ts`. As cenas são estados da aba (`{ module: "calc", snapshot: { mode, der/int/lim/mat/sys, view, play } }`).
+
+Código em `src/modules/calc/`: `math.ts` (derivadas, integrais, limites, matrizes e sistemas), `draw.ts` (desenho), `state.ts` (estado, exemplos e leitura de arquivos).

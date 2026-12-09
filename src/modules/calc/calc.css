@@ -1,0 +1,30 @@
+/* ---------- Álgebra e cálculo ---------- */
+.calc .cc-side { width: 360px; }
+.cc-tiles { grid-template-columns: repeat(5, 1fr); }
+.cc-formula { font-size: 14px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+.cc-formula.cc-big { font-size: 15.5px; color: var(--accent); }
+.cc-deriv { color: var(--palette-1); }
+.cc-two { display: flex; gap: 8px; }
+.cc-num { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-3); }
+.cc-num span { white-space: nowrap; }
+.cc-num input {
+  flex: 1; min-width: 0; width: 100%; height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg); outline: none; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--text); text-align: center;
+}
+.cc-num input:focus { border-color: var(--c, var(--accent)); }
+.cc-mgrid .cc-num input { border-color: color-mix(in srgb, var(--c) 45%, var(--border)); color: var(--c); font-weight: 650; font-size: 15px; }
+.cc-matrix { display: flex; align-items: center; gap: 6px; justify-content: center; }
+.cc-mgrid { display: grid; grid-template-columns: 90px 90px; gap: 6px; }
+.cc-bracket { font-size: 64px; font-weight: 200; line-height: 1; color: var(--text-3); transform: scaleX(0.6); }
+.cc-chips { flex-wrap: wrap; }
+.cc-chips .s-chip { flex: 0 0 auto; padding: 0 10px; }
+.cc-eq .l-expr input { border-left: 3px solid var(--c); }
+.cc-kind { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 8px 10px; border-radius: 8px; background: var(--bg); font-size: 13px; }
+.cc-kind b { color: var(--accent); }
+.cc-kind span { flex-basis: 100%; font-size: 12px; color: var(--text-3); }
+.cc-kind.cc-SI b { color: var(--danger); }
+.cc-kind.cc-SPI b { color: var(--palette-3); }
+.cc-table td { font-size: 12px; }
+.calc .st-hint .katex { font-size: 1em; }
+.topbar .btn.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); background: var(--accent-soft); }
+.calc .st-measure b { white-space: normal; font-size: 14px; }

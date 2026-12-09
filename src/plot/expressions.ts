@@ -53,7 +53,7 @@ export function normalize(input: string): string {
     .replace(/\bln\b/g, "log");
 }
 
-function toTex(node: MathNode): string {
+export function toTex(node: MathNode): string {
   return node
     .toTex({ implicit: "hide", parenthesis: "keep" })
     .replace(/\\sin\\left/g, "\\operatorname{sen}\\!\\left")

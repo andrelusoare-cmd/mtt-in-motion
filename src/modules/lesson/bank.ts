@@ -9,6 +9,7 @@
 import { SPACE_EXAMPLES } from "../space/examples";
 import type { SpaceObject } from "../space/model";
 import { theme } from "../../theme/tokens";
+import { CALC_LESSONS } from "./calcLessons";
 import { LESSONS, type Grade, type Lesson, type Level, type Step, type Theme } from "./lessons";
 import type { Question, QuestionAnswer } from "./questions";
 import { geo, type Scene } from "./scene";
@@ -1733,6 +1734,7 @@ const NEW: Lesson[] = [
   cavalieri, posicoes, revolucao,
   graficos, contagem, condicional,
   enemFuncoes, enemGeometria, enemEstatistica,
+  ...CALC_LESSONS,
 ];
 
 export const BANK: Lesson[] = [...LESSONS.map((l) => ({ ...l, ...META[l.id] })), ...NEW];

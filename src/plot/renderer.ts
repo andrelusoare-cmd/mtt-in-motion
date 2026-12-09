@@ -165,7 +165,7 @@ function halo(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
  * Amostra 2 pontos por pixel e quebra a linha em descontinuidades
  * (assíntotas de 1/x, tg(x)...) ou fora do domínio (raiz de negativo).
  */
-function drawFunction(ctx: CanvasRenderingContext2D, v: Viewport, c: Curve) {
+export function drawFunction(ctx: CanvasRenderingContext2D, v: Viewport, c: Curve) {
   ctx.save();
   ctx.strokeStyle = c.color;
   ctx.lineWidth = c.selected ? 3.5 : 2.5;

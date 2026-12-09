@@ -27,7 +27,7 @@ export type Grade = 1 | 2 | 3;
 export type Level = "base" | "vestibular";
 export type Theme =
   | "funcoes" | "algebra" | "financeira" | "trigonometria" | "plana" | "analitica"
-  | "espacial" | "estatistica" | "probabilidade" | "combinatoria";
+  | "espacial" | "estatistica" | "probabilidade" | "combinatoria" | "calculo";
 
 export const THEMES: { id: Theme; label: string }[] = [
   { id: "funcoes", label: "Funções" },
@@ -40,6 +40,7 @@ export const THEMES: { id: Theme; label: string }[] = [
   { id: "estatistica", label: "Estatística" },
   { id: "probabilidade", label: "Probabilidade" },
   { id: "combinatoria", label: "Análise combinatória" },
+  { id: "calculo", label: "Introdução ao cálculo" },
 ];
 export const themeLabel = (t?: Theme) => THEMES.find((x) => x.id === t)?.label ?? "Outros temas";
 

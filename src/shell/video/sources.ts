@@ -128,7 +128,7 @@ function drawLabels(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, la
 }
 
 /** Elemento do módulo que está aberto na tela. */
-export const activeModuleElement = () => document.querySelector<HTMLElement>(".app-body > .module:not([hidden])");
+export const activeModuleElement = () => document.querySelector<HTMLElement>(".ws-stage > .module:not([hidden])");
 
 /**
  * Desenha o módulo ativo dentro da caixa. A aba pode mudar durante a gravação

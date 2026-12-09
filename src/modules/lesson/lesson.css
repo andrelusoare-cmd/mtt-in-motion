@@ -1,6 +1,5 @@
 /* ---------- Modo aula ---------- */
 .app-body { flex: 1; display: flex; min-height: 0; }
-.app-body > .module { min-width: 0; }
 .lesson-launch { display: flex; gap: 4px; padding-left: 12px; border-left: 1px solid var(--line); flex-shrink: 0; }
 .lesson-launch .btn.icon { width: 34px; padding: 0; justify-content: center; }
 .btn:disabled { opacity: 0.45; cursor: default; }
@@ -245,3 +244,15 @@
 .eb-diff i.on { background: var(--palette-6); }
 .ll-bncc .eb-tool { font-family: inherit; color: var(--accent); background: var(--accent-soft); cursor: default; }
 .eb-legal { color: var(--text-3); font-size: 12px; line-height: 1.5; margin: 22px 0 6px; }
+
+/* Lousa e texto revelado aos poucos */
+.lp-actions .icon-btn.on { color: var(--accent); background: var(--accent-soft); }
+.lesson-launch .btn.on { color: var(--accent); background: var(--accent-soft); }
+.lp-p.reveal { animation: lp-reveal 0.3s ease-out; }
+@keyframes lp-reveal { from { opacity: 0; transform: translateY(6px); } }
+.lp-more {
+  display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 8px; padding: 5px 10px; border-radius: 99px; cursor: pointer;
+  font: inherit; font-size: 12.5px; color: var(--accent); background: var(--accent-soft); border: 1px dashed color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.lp-more:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.lesson-panel.big .lp-more { font-size: 15px; }

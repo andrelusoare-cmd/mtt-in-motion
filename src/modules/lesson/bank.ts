@@ -30,7 +30,7 @@ const fn = (expressions: string[], v?: { cx: number; cy: number; scale: number }
 
 /* ---------- Geometria espacial (estado da aba, como nos arquivos .mtt) ---------- */
 
-function space(build: (s: SpaceBuilder) => void): Scene {
+export function space(build: (s: SpaceBuilder) => void): Scene {
   const objs: SpaceObject[] = [];
   let k = 0;
   const base = (label: string, color: string) => ({ id: `s${900 + k++}`, label, color, visible: true });
@@ -41,7 +41,7 @@ function space(build: (s: SpaceBuilder) => void): Scene {
   build(s);
   return { module: "space", snapshot: { objects: objs, workZ: 0, options: { grid: true, axes: true, snap: true, drops: true } } };
 }
-interface SpaceBuilder {
+export interface SpaceBuilder {
   pt(label: string, x: number, y: number, z: number): string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   put(label: string, color: string, o: Record<string, any>): string;

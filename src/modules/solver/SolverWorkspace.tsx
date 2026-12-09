@@ -7,6 +7,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "r
 import { Popover } from "../../components/Popover";
 import { pan, toScreenX, toScreenY, toMathX, toMathY, zoomAt, type Viewport } from "../../plot/viewport";
 import { isObj, useDocument } from "../../shell/documents";
+import { openExternal } from "../../shell/openExternal";
 import { inkColor, withStyle } from "../../shell/exportStyles";
 import { ModuleActive, TopbarActions } from "../../shell/TopbarActions";
 import { dist, type Vec } from "../geometry/model";
@@ -55,15 +56,6 @@ async function copyText(text: string) {
     const ok = document.execCommand("copy");
     ta.remove();
     return ok;
-  }
-}
-
-async function openExternal(url: string) {
-  try {
-    const { openUrl } = await import("@tauri-apps/plugin-opener");
-    await openUrl(url);
-  } catch {
-    window.open(url, "_blank", "noopener");
   }
 }
 
@@ -119,10 +111,10 @@ export function SolverWorkspace() {
   // Ao trocar de roteiro, tudo recomeça (a figura do enunciado é desenhada aos poucos)
   const fitRef = useRef<() => void>(() => {});
   const userView = useRef(false);
-  const loadScript = useCallback((s: SolutionScript) => {
+  const loadScript = useCallback((s: SolutionScript, at = 0) => {
     prevVisible.current = new Set();
     starts.current = new Map();
-    setScript(s); setIndex(0); setMoved({}); setPlaying(false); setMode("solve");
+    setScript(s); setIndex(Math.max(0, Math.min(s.steps.length, at))); setMoved({}); setPlaying(false); setMode("solve");
     userView.current = false;
     requestAnimationFrame(() => fitRef.current());
   }, []);
@@ -271,7 +263,14 @@ export function SolverWorkspace() {
     serialize: () => ({ script }),
     load: (data) => {
       if (!isObj(data)) throw new Error("O arquivo do resolvedor está incompleto.");
-      try { loadScript(validateScript(data.script)); } catch (e) { throw new Error(`Roteiro inválido: ${(e as Error).message}`); }
+      // "step": abre num passo (roteiros do modo aula acompanham a resolução passo a passo).
+      // Se o roteiro já está aberto, só troca de passo, sem redesenhar a figura do começo.
+      const at = typeof data.step === "number" ? data.step : 0;
+      if (typeof data.step === "number" && JSON.stringify(data.script) === JSON.stringify(script)) {
+        setPlaying(false); setMode("solve"); go(at);
+        return;
+      }
+      try { loadScript(validateScript(data.script), at); } catch (e) { throw new Error(`Roteiro inválido: ${(e as Error).message}`); }
     },
     imageSize: () => ({ width: viewport.width, height: viewport.height }),
     paint: (ctx, o) => withStyle(o.style, () =>

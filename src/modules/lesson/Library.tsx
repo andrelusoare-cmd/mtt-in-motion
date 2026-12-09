@@ -3,19 +3,21 @@
  * série, tema, nível e BNCC), as aulas do professor e as listas sorteadas.
  */
 import {
-  BookOpen, Copy, Dices, Download, FilePlus2, FolderOpen, GraduationCap, ListChecks, Pencil, Play, Search, Trash2, Trophy, X,
+  BookOpen, Copy, Dices, Download, FilePlus2, FolderOpen, GraduationCap, ListChecks, Medal, Pencil, Play, Search, Trash2, Trophy, X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { openText, saveAs, type FileFilter } from "../../shell/fileio";
 import { BANK, countExercises } from "./bank";
+import { QUESTIONS } from "./militares";
 import { BNCC, skillText } from "./bncc";
+import { ExamBank } from "./ExamBank";
 import { buildList, LISTS, THEMES, themeLabel, type Grade, type Lesson, type ListDef, type Theme } from "./lessons";
 import { AREA_ICON, useLessonMode } from "./LessonMode";
 import { blankLesson, decodeLesson, deleteMyLesson, duplicate, encodeLesson, LESSON_EXT, saveMyLesson, useMyLessons } from "./myLessons";
 
 const LESSON_FILTER: FileFilter = { name: "Aula do MTT in Motion", extensions: [LESSON_EXT], mime: "application/json" };
 
-type Tab = "banco" | "minhas" | "listas";
+type Tab = "banco" | "provas" | "minhas" | "listas";
 
 /** Texto sem acentos e em minúsculas, para a busca. */
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -103,7 +105,7 @@ export function LessonLibrary() {
             <div className="ll-icon"><GraduationCap size={20} /></div>
             <div>
               <h2>Modo aula</h2>
-              <p>Aulas prontas alinhadas à BNCC, suas próprias aulas e listas de exercícios com correção na hora.</p>
+              <p>Aulas prontas alinhadas à BNCC, questões dos vestibulares militares, suas próprias aulas e listas de exercícios com correção na hora.</p>
             </div>
           </div>
           <button className="icon-btn" title="Fechar (Esc)" onClick={closeLibrary}><X size={18} /></button>
@@ -112,6 +114,9 @@ export function LessonLibrary() {
         <div className="ll-bar">
           <div className="tabs">
             <button className={`tab ${tab === "banco" ? "on" : ""}`} onClick={() => setTab("banco")}><BookOpen size={15} /> Banco de aulas <span className="ll-count">{BANK.length}</span></button>
+            <button className={`tab ${tab === "provas" ? "on" : ""}`} onClick={() => setTab("provas")} title="Questões do ITA, IME, AFA e Escola Naval com resolução no app">
+              <Medal size={15} /> Vestibulares militares <span className="ll-count">{QUESTIONS.length}</span>
+            </button>
             <button className={`tab ${tab === "minhas" ? "on" : ""}`} onClick={() => setTab("minhas")}><Pencil size={15} /> Minhas aulas <span className="ll-count">{mine.length}</span></button>
             <button className={`tab ${tab === "listas" ? "on" : ""}`} onClick={() => setTab("listas")}><ListChecks size={15} /> Listas de exercícios</button>
           </div>
@@ -162,7 +167,9 @@ export function LessonLibrary() {
 
         {message && <div className={`ll-msg ${message.error ? "error" : ""}`}>{message.text}</div>}
 
-        <div className="ll-body">
+        {tab === "provas" && <ExamBank onStart={begin} />}
+
+        {tab !== "provas" && <div className="ll-body">
           {tab === "banco" && (
             <>
               <p className="ll-result">{results.length} {results.length === 1 ? "aula" : "aulas"}{filtersOn ? " encontradas" : ""} · clique para apresentar ou duplique para adaptar à sua turma</p>
@@ -242,7 +249,7 @@ export function LessonLibrary() {
               </div>
             </section>
           )}
-        </div>
+        </div>}
       </div>
     </div>
   );

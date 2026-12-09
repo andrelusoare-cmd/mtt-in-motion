@@ -9,6 +9,7 @@ import { SolverWorkspace } from "./modules/solver/SolverWorkspace";
 import { SpaceWorkspace } from "./modules/space/SpaceWorkspace";
 import { StatsWorkspace } from "./modules/stats/StatsWorkspace";
 import { CalcWorkspace } from "./modules/calc/CalcWorkspace";
+import { InkBoard } from "./modules/lesson/board/InkBoard";
 import { LessonLibrary } from "./modules/lesson/Library";
 import { LessonLauncher, LessonPanel, LessonProvider, useLessonMode } from "./modules/lesson/LessonMode";
 import { onScene, setSnapshotLoader } from "./modules/lesson/scene";
@@ -73,14 +74,18 @@ function Shell() {
       </header>
       <div className="app-body">
         <TopbarSlot.Provider value={slot}>
-          {/* Os módulos ficam montados para não perder o trabalho ao trocar de aba */}
-          {MODULES.map(({ id, Component }) => (
-            <div key={id} className="module" hidden={active !== id}>
-              <ModuleActive.Provider value={active === id}>
-                <Component />
-              </ModuleActive.Provider>
-            </div>
-          ))}
+          <div className="ws-stage">
+            {/* Os módulos ficam montados para não perder o trabalho ao trocar de aba */}
+            {MODULES.map(({ id, Component }) => (
+              <div key={id} className="module" hidden={active !== id}>
+                <ModuleActive.Provider value={active === id}>
+                  <Component />
+                </ModuleActive.Provider>
+              </div>
+            ))}
+            {/* Lousa: escreve por cima de qualquer aba */}
+            <InkBoard />
+          </div>
         </TopbarSlot.Provider>
         <LessonPanel active={active} />
       </div>

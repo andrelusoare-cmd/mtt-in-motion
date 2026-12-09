@@ -4,6 +4,7 @@
  * Textos: parágrafos com fórmulas entre $...$ e **negrito**.
  */
 import { GENERATORS, newSeed, type Area } from "./exercises";
+import type { Board } from "./board/ink";
 import type { Question } from "./questions";
 import { geo, type Scene } from "./scene";
 
@@ -21,6 +22,10 @@ export interface Step {
   seed?: number;
   /** Sugestão para o professor (aparece discreta). */
   note?: string;
+  /** Lousa do passo: o que o professor escreveu e desenhou por cima da cena. */
+  board?: Board;
+  /** Revela o texto aos poucos: um parágrafo a cada "Próximo". */
+  progressive?: boolean;
 }
 
 export type Grade = 1 | 2 | 3;

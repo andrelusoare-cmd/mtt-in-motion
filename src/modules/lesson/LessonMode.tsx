@@ -1,6 +1,6 @@
 import {
   ArrowLeft, ArrowRight, Box, ChartColumn, Check, ChevronLeft, ChevronRight, Dices, Eye, GraduationCap, Lightbulb, LineChart,
-  ListChecks, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, Pencil, Presentation, RefreshCw, RotateCcw, Shapes, Shuffle,
+  ListChecks, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, Pencil, PenLine, Presentation, RefreshCw, RotateCcw, Shapes, Shuffle,
   Sparkles, Undo2, X, type LucideIcon,
 } from "lucide-react";
 import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -8,6 +8,7 @@ import { MathTex } from "../../components/MathTex";
 import { check, type Verdict } from "./answer";
 import { genById, newSeed, rng, type Area, type Exercise } from "./exercises";
 import { AREA_LABEL, buildList, LISTS, type Lesson, type Step } from "./lessons";
+import { board, sharedPrefix, useBoard, type Board } from "./board/ink";
 import { LessonEditor } from "./LessonEditor";
 import { duplicate, getMyLesson, saveMyLesson } from "./myLessons";
 import { hasRandom, makeQuestion } from "./questions";
@@ -105,8 +106,12 @@ export function LessonProvider({ children }: { children: ReactNode }) {
 /** Botão da barra superior. */
 export function LessonLauncher() {
   const { lesson, openLibrary, presenting, setPresenting } = useLessonMode();
+  const { open } = useBoard();
   return (
     <div className="lesson-launch">
+      <button className={`btn ghost icon ${open ? "on" : ""}`} title={open ? "Fechar a lousa" : "Lousa: escrever e desenhar por cima da tela"} onClick={() => board.toggle()}>
+        <PenLine size={16} />
+      </button>
       <button className={`btn ${lesson ? "" : "primary"}`} onClick={openLibrary} title="Roteiros de aula e listas de exercícios">
         <GraduationCap size={16} /> <span className="ll-label">Modo aula</span>
       </button>
@@ -176,8 +181,15 @@ export function LessonPanel({ active }: { active: AnyModule }) {
 
 function LessonPlayer({ lesson, startAt }: { lesson: Lesson; startAt: number }) {
   const { close, presenting, setPresenting, showPanels, setShowPanels, openLibrary, start, setQuiz, editing, edit } = useLessonMode();
-  const [index, setIndex] = useState(Math.min(startAt, lesson.steps.length - 1));
+  const [index, setIndexRaw] = useState(Math.min(startAt, lesson.steps.length - 1));
   const [done, setDone] = useState(false);
+  /** Parágrafos já mostrados num passo que revela o texto aos poucos. */
+  const [shown, setShown] = useState(() => (lesson.steps[Math.min(startAt, lesson.steps.length - 1)]?.progressive ? 1 : Infinity));
+  /** Abre um passo: indo para a frente, um passo "aos poucos" começa no primeiro parágrafo. */
+  const setIndex = useCallback((i: number, forward = false) => {
+    setIndexRaw(i);
+    setShown(forward && lesson.steps[i]?.progressive ? 1 : Infinity);
+  }, [lesson]);
   const [states, setStates] = useState<Record<number, ExState>>(() => initialStates(lesson));
   const bodyRef = useRef<HTMLDivElement>(null);
 
@@ -218,12 +230,33 @@ function LessonPlayer({ lesson, startAt }: { lesson: Lesson; startAt: number }) 
   useEffect(() => () => setQuiz(false), [setQuiz]);
 
   const total = lesson.steps.length;
+  const paraCount = lesson.steps[index]?.text?.filter((t) => t.trim()).length ?? 0;
   const go = useCallback((d: number) => {
     if (done) { if (d < 0) setDone(false); return; }
+    if (d > 0 && shown < paraCount) { setShown(shown + 1); return; }
     const n = index + d;
     if (n >= total) setDone(true);
-    else if (n >= 0) setIndex(n);
-  }, [index, total, done]);
+    else if (n >= 0) setIndex(n, d > 0);
+  }, [index, total, done, shown, paraCount, setIndex]);
+
+  // Lousa do passo: desenha-se sozinha ao abrir (só o que é novo em relação ao passo anterior).
+  // O que o professor escreve durante a aula fica guardado por passo enquanto a aula está aberta.
+  const liveBoards = useRef(new Map<number, Board>());
+  const lastBoardStep = useRef<number | null>(null);
+  useEffect(() => {
+    if (done) return;
+    const own = lesson.steps[index]?.board;
+    const owner = { label: "", onChange: (b: Board) => { liveBoards.current.set(index, b); } };
+    const cached = liveBoards.current.get(index);
+    if (cached) board.load(cached, { owner, show: true });
+    else {
+      const p = lastBoardStep.current;
+      const prev = p !== null && p === index - 1 ? liveBoards.current.get(p) ?? lesson.steps[p]?.board : undefined;
+      board.load(own, { owner, show: true, animateFrom: prev ? sharedPrefix(prev.items, own?.items ?? []) : 0 });
+    }
+    lastBoardStep.current = index;
+  }, [lesson, index, done]);
+  useEffect(() => () => board.load(null, { owner: null }), []);
 
   // Teclado: passador de slides (PageUp/PageDown) sempre; setas e espaço na apresentação
   useEffect(() => {
@@ -286,6 +319,7 @@ function LessonPlayer({ lesson, startAt }: { lesson: Lesson; startAt: number }) 
   const exIdx = lesson.steps.map((s, i) => (isExercise(s) ? i : -1)).filter((i) => i >= 0);
   const solved = exIdx.filter((i) => states[i]?.solved).length;
   const AreaIcon = AREA_ICON[lesson.area];
+  const boardOpen = useBoard().open;
 
   const restart = () => {
     if (lesson.kind === "lista") {
@@ -293,7 +327,9 @@ function LessonPlayer({ lesson, startAt }: { lesson: Lesson; startAt: number }) 
       if (def) { start(buildList(def)); return; }
     }
     setStates(initialStates(lesson));
-    setIndex(0);
+    liveBoards.current.clear();
+    lastBoardStep.current = null;
+    setIndex(0, true);
     setDone(false);
   };
 
@@ -307,6 +343,9 @@ function LessonPlayer({ lesson, startAt }: { lesson: Lesson; startAt: number }) 
               {showPanels ? <PanelLeftClose size={17} /> : <PanelLeftOpen size={17} />}
             </button>
           )}
+          <button className={`icon-btn ${boardOpen ? "on" : ""}`} title={boardOpen ? "Fechar a lousa" : "Lousa: escrever por cima da tela"} onClick={() => board.toggle()}>
+            <PenLine size={16} />
+          </button>
           <button className="icon-btn" title="Mostrar de novo a cena deste passo" onClick={() => { const sc = sceneFor(index); if (sc) showScene(sc); }}>
             <RotateCcw size={16} />
           </button>
@@ -337,7 +376,7 @@ function LessonPlayer({ lesson, startAt }: { lesson: Lesson; startAt: number }) 
             isExercise(s) ? "ex" : "",
             es?.solved ? "ok" : es?.revealed ? "seen" : "",
           ].join(" ");
-          return <button key={i} className={cls} title={s.title} onClick={() => { setDone(false); setIndex(i); }} />;
+          return <button key={i} className={cls} title={s.title} onClick={() => { setDone(false); setIndex(i, i > index); }} />;
         })}
       </nav>
 
@@ -348,7 +387,14 @@ function LessonPlayer({ lesson, startAt }: { lesson: Lesson; startAt: number }) 
           <>
             <div className="lp-count">Passo {index + 1} de {total}</div>
             <h3 className="lp-step-title">{step.title}</h3>
-            {step.text?.map((p, i) => <p key={i} className="lp-p"><Rich text={p} /></p>)}
+            {(step.text ?? []).filter((p) => p.trim()).slice(0, shown).map((p, i) => (
+              <p key={i} className={`lp-p ${step.progressive ? "reveal" : ""}`}><Rich text={p} /></p>
+            ))}
+            {shown < paraCount && (
+              <button className="lp-more" onClick={() => go(1)} title="Mostrar o próximo trecho (também com → ou PageDown)">
+                <ChevronRight size={14} /> Continuar · faltam {paraCount - shown} {paraCount - shown === 1 ? "trecho" : "trechos"}
+              </button>
+            )}
             {ex && st && (
               <ExerciseBox
                 key={`${index}-${st.seed}`}
@@ -381,7 +427,7 @@ function LessonPlayer({ lesson, startAt }: { lesson: Lesson; startAt: number }) 
             </>
           ) : (
             <button className="btn primary" onClick={() => go(1)}>
-              {index === total - 1 ? <>Concluir <Check size={16} /></> : <>Próximo <ChevronRight size={16} /></>}
+              {shown < paraCount ? <>Continuar <ChevronRight size={16} /></> : index === total - 1 ? <>Concluir <Check size={16} /></> : <>Próximo <ChevronRight size={16} /></>}
             </button>
           )}
         </div>

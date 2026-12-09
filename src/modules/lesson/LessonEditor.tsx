@@ -5,12 +5,13 @@
  */
 import {
   ArrowDown, ArrowUp, Camera, Check, ChevronDown, ChevronRight, CircleAlert, Copy, Dices, Download, Eye, FileText, Lightbulb,
-  ListChecks, Pencil, Play, Plus, Trash2, X,
+  ListChecks, Pencil, PenLine, Play, Plus, ScreenShare, Trash2, X,
 } from "lucide-react";
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DocumentRegistry, MODULE_NAMES } from "../../shell/documents";
 import { saveAs, type FileFilter } from "../../shell/fileio";
 import { BNCC, skillText } from "./bncc";
+import { board, describeBoard, isEmpty, useBoard, type Board } from "./board/ink";
 import { GENERATORS, newSeed, type Area, type Exercise } from "./exercises";
 import { AREA_LABEL, THEMES, type Grade, type Lesson, type Step, type Theme } from "./lessons";
 import { makeExercise, Rich, useLessonMode } from "./LessonMode";
@@ -54,6 +55,20 @@ export function LessonEditor({ initial, active }: { initial: Lesson; active: Any
   }, [lesson]);
   useEffect(() => { lastSel.set(lesson.id, sel); setConfirmDel(false); }, [lesson.id, sel]);
 
+  // A lousa fica ligada ao passo aberto: o que se escreve nela é guardado no passo
+  const stepCount = lesson.steps.length;
+  useEffect(() => {
+    const at = sel;
+    board.load(lesson.steps[at]?.board, {
+      owner: {
+        label: `Lousa do passo ${at + 1}`,
+        onChange: (b: Board) => setLesson((l) => ({ ...l, steps: l.steps.map((s, i) => (i === at ? { ...s, board: isEmpty(b) ? undefined : b } : s)) })),
+      },
+    });
+  }, [lesson.id, sel, stepCount]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => board.load(null, { owner: null }), []);
+  const boardOpen = useBoard().open;
+
   const flash = (text: string, error = false) => {
     setToast({ text, error });
     clearTimeout(toastTimer.current);
@@ -86,6 +101,17 @@ export function LessonEditor({ initial, active }: { initial: Lesson; active: Any
     setLesson((l) => ({ ...l, steps: [...l.steps.slice(0, at), s, ...l.steps.slice(at)] }));
     setSel(at);
     setTimeout(() => bodyRef.current?.querySelector(".ed-step")?.scrollIntoView({ block: "start", behavior: "smooth" }), 30);
+  };
+  /** Novo passo com o que está na tela: a cena da aba aberta e a lousa atual (para montar a construção aos poucos). */
+  const addFromScreen = () => {
+    const scene = capture();
+    if (!scene) return;
+    const b = board.snapshot();
+    const s: Step = { title: `Passo ${lesson.steps.length + 1}`, text: [""], scene, board: isEmpty(b) ? undefined : JSON.parse(JSON.stringify(b)) };
+    const at = sel + 1;
+    setLesson((l) => ({ ...l, steps: [...l.steps.slice(0, at), s, ...l.steps.slice(at)] }));
+    setSel(at);
+    flash(`Passo ${at + 1} criado com a aba ${MODULE_NAMES[active]}${isEmpty(b) ? "" : " e a lousa"}. Continue a construção e repita.`);
   };
   const move = (d: -1 | 1) => {
     const j = sel + d;
@@ -180,6 +206,7 @@ export function LessonEditor({ initial, active }: { initial: Lesson; active: Any
             <div className="ed-add">
               <button className="btn small" onClick={() => addStep("texto")} title="Explicação com texto e cena"><Plus size={14} /> Explicação</button>
               <button className="btn small" onClick={() => addStep("questao")} title="Exercício com correção automática"><Plus size={14} /> Exercício</button>
+              <button className="btn small primary" onClick={addFromScreen} title={`Novo passo com o que está na tela agora: a aba ${MODULE_NAMES[active]} e a lousa. Monte o gráfico, escreva, clique; mude, escreva mais, clique de novo.`}><ScreenShare size={14} /> Da tela</button>
             </div>
           </div>
           <ol className="ed-list">
@@ -192,6 +219,7 @@ export function LessonEditor({ initial, active }: { initial: Lesson; active: Any
                     {k === "texto" ? <FileText size={14} /> : <ListChecks size={14} className="ed-ex-icon" />}
                     <span className="ed-item-title">{s.title || "Sem título"}</span>
                     {s.scene && <Camera size={13} className="ed-cam" />}
+                    {s.board && <PenLine size={13} className="ed-cam" />}
                     {broken.includes(i) && <CircleAlert size={14} className="ed-warn" />}
                   </button>
                 </li>
@@ -241,6 +269,29 @@ export function LessonEditor({ initial, active }: { initial: Lesson; active: Any
               onCapture={() => { const s = capture(); if (s) patchStep({ scene: s }); }}
               onClear={() => patchStep({ scene: undefined })}
             />
+
+            <div className="ed-field">
+              <span>Lousa do passo</span>
+              <div className={`ed-scene ${step.board ? "has" : ""}`}>
+                <div className="ed-scene-desc">
+                  {step.board ? describeBoard(step.board) : "Sem lousa. Abra a lousa para escrever, desenhar setas e destacar por cima da cena: fica guardado neste passo."}
+                </div>
+                <div className="ed-scene-actions">
+                  <button className={`btn small ${boardOpen ? "" : "primary"}`} onClick={() => (boardOpen ? board.open(false) : board.tool("pen"))}>
+                    <PenLine size={14} /> {boardOpen ? "Fechar a lousa" : step.board ? "Editar a lousa" : "Escrever na lousa"}
+                  </button>
+                  {step.board && <button className="btn small ghost icon" onClick={() => board.clear()} title="Apagar a lousa deste passo"><X size={14} /></button>}
+                </div>
+              </div>
+              {step.board && <div className="ed-hint">Na apresentação, a lousa se desenha sozinha. Se o passo anterior tem os mesmos traços no começo, só os novos são desenhados.</div>}
+            </div>
+
+            {kindOf(step) === "texto" && (
+              <label className="ed-check">
+                <input type="checkbox" checked={!!step.progressive} onChange={(e) => patchStep({ progressive: e.target.checked || undefined })} />
+                Revelar o texto aos poucos (um parágrafo a cada clique em Continuar)
+              </label>
+            )}
 
             {kindOf(step) === "gerador" && <GeneratorEditor step={step} onChange={patchStep} />}
             {kindOf(step) === "questao" && step.question && (

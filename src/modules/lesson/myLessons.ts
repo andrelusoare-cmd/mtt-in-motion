@@ -4,6 +4,7 @@
  * ser exportados num arquivo .mttaula para levar a outra máquina ou passar a um colega.
  */
 import { useSyncExternalStore } from "react";
+import { sanitizeBoard } from "./board/ink";
 import { genById } from "./exercises";
 import type { Grade, Lesson, Level, Step, Theme } from "./lessons";
 import { THEMES } from "./lessons";
@@ -159,6 +160,8 @@ function sanitizeStep(v: unknown): Step {
     question: ex ? undefined : sanitizeQuestion(v.question),
     reveal: sanitizeScene(v.reveal),
     note: typeof v.note === "string" && v.note ? v.note : undefined,
+    board: sanitizeBoard(v.board),
+    progressive: v.progressive === true ? true : undefined,
   };
 }
 

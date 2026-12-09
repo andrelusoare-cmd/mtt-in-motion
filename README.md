@@ -48,6 +48,7 @@ O ícone do app vem de `src-tauri/icons/source/app-icon.svg`. Para trocá-lo, ed
 Botão **Modo aula** na barra superior. Abre uma biblioteca com:
 
 - **Banco de aulas** (47): aulas prontas para a 1ª, 2ª e 3ª séries, organizadas por tema (funções, sequências e álgebra, matemática financeira, trigonometria, geometria plana, analítica e espacial, estatística, probabilidade e combinatória), marcadas com as habilidades da BNCC (EM13MAT...) e com três revisões no nível do ENEM. Busca por palavra, código da BNCC ou título de passo, e filtros por série, tema, nível e habilidade. Qualquer aula pode ser apresentada como está ou duplicada para editar (`src/modules/lesson/bank.ts`, habilidades em `bncc.ts`).
+- **Vestibulares militares** (15): questões do ITA, IME, AFA e Escola Naval com o enunciado oficial (fonte citada), as alternativas e a resolução feita para o app. Cada questão abre como roteiro: o enunciado com correção na hora e, depois, a resolução passo a passo com as abas do app (Resolver, Funções, Álgebra e cálculo, Geometria espacial). Filtros por escola, prova, tema, ferramenta e dificuldade, e o botão **Simulado** junta as questões filtradas numa lista só com enunciados. O primeiro lote é a 1ª fase do ITA 2021 (questões 41 a 55); as respostas foram conferidas pela resolução e as figuras do Resolver conferem cada medida (`src/modules/lesson/militares.ts`).
 - **Minhas aulas**: as aulas criadas ou duplicadas pelo professor, guardadas no computador (armazenamento local) e exportáveis num arquivo `.mttaula` para levar a outra máquina ou passar a um colega.
 - **Listas de exercícios** (funções, geometria, sólidos e revisão geral): 8 exercícios sorteados com números novos a cada vez.
 
@@ -85,7 +86,7 @@ Aba **Resolver**. Uma questão resolvida é um *roteiro* em JSON (`src/modules/s
 
 **Conferência pela figura:** cada passo pode trazer `checks` (`dist(A,B)`, `angle(B,A,C)`, `area(A,B,C)`, `radius(c)`...). O app mede a figura e compara com o valor afirmado. Se algo não bate, aparece um aviso.
 
-**Questão nova, sem custo de API:** botão *Nova questão* → escreva o enunciado (ou anexe a foto no claude.ai) → *Copiar pedido* → cole numa conversa do claude.ai → cole a resposta de volta → *Montar a resolução*. Se a figura não confirmar a resposta, *Copiar pedido de correção* gera a mensagem para mandar na mesma conversa. O pedido fica em `src/modules/solver/prompt.ts`; os exemplos prontos, em `examples.ts`. A resolução pode ser salva (`.mtt`) e exportada como imagem pelo menu Arquivo.
+**Questão nova, sem custo de API:** botão *Nova questão* → escreva o enunciado (ou anexe a foto no claude.ai) → *Copiar pedido* → cole numa conversa do claude.ai → cole a resposta de volta → *Montar a resolução*. Se a figura não confirmar a resposta, *Copiar pedido de correção* gera a mensagem para mandar na mesma conversa. O pedido fica em `src/modules/solver/prompt.ts`; os exemplos prontos, em `examples.ts`. A resolução pode ser salva (`.mtt`) e exportada como imagem pelo menu Arquivo. Uma cena do modo aula pode abrir o roteiro num passo (`{ module: "solver", snapshot: { script, step } }`): é assim que as questões militares acompanham a resolução passo a passo.
 
 ## Arquivos e imagens
 

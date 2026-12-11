@@ -22,6 +22,8 @@ import * as ITA_2024 from "./provas/ita2024";
 import * as ITA_2025 from "./provas/ita2025";
 import * as ITA_2026 from "./provas/ita2026";
 import * as ITA_2027 from "./provas/ita2027";
+import * as ITA_2020 from "./provas/ita2020";
+import * as ITA_2019 from "./provas/ita2019";
 
 export type Exam = "ITA" | "IME" | "AFA" | "EN";
 export const EXAMS: { id: Exam; name: string }[] = [
@@ -104,6 +106,8 @@ export const SOURCES: ExamSource[] = [
     url: "https://curso-objetivo.br/vestibular/resolucao_comentada/ita/2021/1fase/ita2021_1fase_prova.pdf",
     answers: "resolucao",
   },
+  ITA_2020.SOURCE,
+  ITA_2019.SOURCE,
 ];
 
 export const sourceOf = (q: ExamQuestion) => SOURCES.find((s) => s.id === q.source)!;
@@ -870,6 +874,7 @@ const ITA_2021: ExamQuestion[] = [
 
 export const QUESTIONS: ExamQuestion[] = [
   ...ITA_2027.QUESTIONS, ...ITA_2026.QUESTIONS, ...ITA_2025.QUESTIONS, ...ITA_2024.QUESTIONS, ...ITA_2023.QUESTIONS, ...ITA_2022.QUESTIONS, ...ITA_2021,
+  ...ITA_2020.QUESTIONS, ...ITA_2019.QUESTIONS,
 ];
 
 /* ================================================================== */

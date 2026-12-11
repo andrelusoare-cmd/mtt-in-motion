@@ -16,6 +16,12 @@ import { space } from "./bank";
 import type { Area } from "./exercises";
 import type { Lesson, Step, Theme } from "./lessons";
 import type { Scene } from "./scene";
+import * as ITA_2022 from "./provas/ita2022";
+import * as ITA_2023 from "./provas/ita2023";
+import * as ITA_2024 from "./provas/ita2024";
+import * as ITA_2025 from "./provas/ita2025";
+import * as ITA_2026 from "./provas/ita2026";
+import * as ITA_2027 from "./provas/ita2027";
 
 export type Exam = "ITA" | "IME" | "AFA" | "EN";
 export const EXAMS: { id: Exam; name: string }[] = [
@@ -66,6 +72,8 @@ export interface ExamQuestion {
   solution: string[];
   /** Figura do enunciado (opcional). */
   scene?: Scene;
+  /** Figura da resolução curta (opcional), mostrada só depois do enunciado. */
+  solutionScene?: Scene;
   /** Resolução detalhada, passo a passo, com cenas. */
   steps?: Step[];
   /** Resolução animada no Resolver: vira passos do roteiro, um por passo do Resolver. */
@@ -85,6 +93,12 @@ const P = theme.palette;
 /* ================================================================== */
 
 export const SOURCES: ExamSource[] = [
+  ITA_2027.SOURCE,
+  ITA_2026.SOURCE,
+  ITA_2025.SOURCE,
+  ITA_2024.SOURCE,
+  ITA_2023.SOURCE,
+  ITA_2022.SOURCE,
   {
     id: "ita-2021-1", exam: "ITA", year: 2021, phase: "1ª fase",
     url: "https://curso-objetivo.br/vestibular/resolucao_comentada/ita/2021/1fase/ita2021_1fase_prova.pdf",
@@ -854,7 +868,9 @@ const ITA_2021: ExamQuestion[] = [
   },
 ];
 
-export const QUESTIONS: ExamQuestion[] = [...ITA_2021];
+export const QUESTIONS: ExamQuestion[] = [
+  ...ITA_2027.QUESTIONS, ...ITA_2026.QUESTIONS, ...ITA_2025.QUESTIONS, ...ITA_2024.QUESTIONS, ...ITA_2023.QUESTIONS, ...ITA_2022.QUESTIONS, ...ITA_2021,
+];
 
 /* ================================================================== */
 /* Questão → roteiro do modo aula                                      */
@@ -895,7 +911,10 @@ function solutionSteps(q: ExamQuestion): Step[] {
     return s.steps.map((st, i) => ({ title: st.title, text: st.text, scene: solverAt(s, i) }))
       .concat({ title: "Resposta", text: [s.answer.text], scene: solverAt(s, s.steps.length) });
   }
-  return q.steps ?? [];
+  if (q.steps) return q.steps;
+  // Sem passos escritos: a resolução curta vira um passo, com a figura quando houver.
+  const scene = q.solutionScene ?? q.scene;
+  return scene ? [{ title: "Resolução", text: q.solution, scene }] : [];
 }
 
 /** Roteiro de uma questão: enunciado com as alternativas e depois a resolução. */

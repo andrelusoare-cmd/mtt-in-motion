@@ -27,7 +27,7 @@ const LESSON_FILTER: FileFilter = { name: "Aula do MTT in Motion", extensions: [
 const AREA_OF: Record<Theme, Lesson["area"]> = {
   funcoes: "functions", algebra: "functions", financeira: "functions", trigonometria: "functions",
   plana: "geometry", analitica: "geometry", espacial: "solids",
-  estatistica: "stats", probabilidade: "stats", combinatoria: "stats", calculo: "functions",
+  estatistica: "stats", probabilidade: "stats", combinatoria: "stats", calculo: "functions", complexos: "functions",
 };
 
 type Kind = "texto" | "gerador" | "questao";

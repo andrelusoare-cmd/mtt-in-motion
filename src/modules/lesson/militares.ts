@@ -20,6 +20,8 @@ import * as ITA_2022 from "./provas/ita2022";
 import * as ITA_2023 from "./provas/ita2023";
 import * as ITA_2024 from "./provas/ita2024";
 import * as ITA_2025 from "./provas/ita2025";
+import * as ITA_2026 from "./provas/ita2026";
+import * as ITA_2027 from "./provas/ita2027";
 
 export type Exam = "ITA" | "IME" | "AFA" | "EN";
 export const EXAMS: { id: Exam; name: string }[] = [
@@ -91,6 +93,8 @@ const P = theme.palette;
 /* ================================================================== */
 
 export const SOURCES: ExamSource[] = [
+  ITA_2027.SOURCE,
+  ITA_2026.SOURCE,
   ITA_2025.SOURCE,
   ITA_2024.SOURCE,
   ITA_2023.SOURCE,
@@ -865,7 +869,7 @@ const ITA_2021: ExamQuestion[] = [
 ];
 
 export const QUESTIONS: ExamQuestion[] = [
-  ...ITA_2025.QUESTIONS, ...ITA_2024.QUESTIONS, ...ITA_2023.QUESTIONS, ...ITA_2022.QUESTIONS, ...ITA_2021,
+  ...ITA_2027.QUESTIONS, ...ITA_2026.QUESTIONS, ...ITA_2025.QUESTIONS, ...ITA_2024.QUESTIONS, ...ITA_2023.QUESTIONS, ...ITA_2022.QUESTIONS, ...ITA_2021,
 ];
 
 /* ================================================================== */

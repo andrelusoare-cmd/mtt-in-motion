@@ -1,0 +1,5 @@
+/* ---------- Números complexos ---------- */
+.cx-field .l-expr input { border-left: 3px solid var(--c, var(--accent)); }
+.complex .st-block .cx-field + .cx-field { margin-top: -2px; }
+.complex .cc-table td .katex { font-size: 1em; }
+.complex .cc-chips .s-chip { font-variant-numeric: tabular-nums; }

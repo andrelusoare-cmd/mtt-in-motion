@@ -65,13 +65,13 @@ export function drawScene(
 export function drawPlane(
   ctx: CanvasRenderingContext2D,
   v: Viewport,
-  opts: { showGrid: boolean; showAxes: boolean; theme?: Theme },
+  opts: { showGrid: boolean; showAxes: boolean; theme?: Theme; axisLabels?: [string, string] },
 ) {
   const t = opts.theme ?? plotTheme();
   ctx.fillStyle = t.bg;
   ctx.fillRect(0, 0, v.width, v.height);
   if (opts.showGrid) drawGrid(ctx, v, t);
-  if (opts.showAxes) drawAxes(ctx, v, t);
+  if (opts.showAxes) drawAxes(ctx, v, t, opts.axisLabels);
 }
 
 function drawGrid(ctx: CanvasRenderingContext2D, v: Viewport, t: Theme) {
@@ -96,7 +96,7 @@ function drawGrid(ctx: CanvasRenderingContext2D, v: Viewport, t: Theme) {
   lines(major, t.major);
 }
 
-function drawAxes(ctx: CanvasRenderingContext2D, v: Viewport, t: Theme) {
+function drawAxes(ctx: CanvasRenderingContext2D, v: Viewport, t: Theme, names: [string, string] = ["x", "y"]) {
   const { major } = niceStep(v.scale);
   const xMin = toMathX(v, 0), xMax = toMathX(v, v.width);
   const yMax = v.cy + v.height / 2 / v.scale, yMin = v.cy - v.height / 2 / v.scale;
@@ -112,14 +112,14 @@ function drawAxes(ctx: CanvasRenderingContext2D, v: Viewport, t: Theme) {
     arrow(ctx, v.width - 2, ay, 0);
     ctx.font = "italic 600 15px 'Cambria Math', 'STIX Two Math', Georgia, serif";
     ctx.textAlign = "right"; ctx.textBaseline = "bottom";
-    ctx.fillText("x", v.width - 8, ay - 8);
+    ctx.fillText(names[0], v.width - 8, ay - 8);
   }
   if (axisYVisible) {
     ctx.beginPath(); ctx.moveTo(ax, v.height); ctx.lineTo(ax, 2); ctx.stroke();
     arrow(ctx, ax, 2, -Math.PI / 2);
     ctx.font = "italic 600 15px 'Cambria Math', 'STIX Two Math', Georgia, serif";
     ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText("y", ax + 10, 6);
+    ctx.fillText(names[1], ax + 10, 6);
   }
 
   ctx.font = "500 11.5px 'Inter Variable', system-ui, sans-serif";

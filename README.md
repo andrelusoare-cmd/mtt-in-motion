@@ -41,6 +41,7 @@ O ícone do app vem de `src-tauri/icons/source/app-icon.svg`. Para trocá-lo, ed
 - [x] 6. Salvar e abrir construções (arquivos `.mtt`) e exportar imagens PNG/SVG
 - [x] Modo aula: roteiros passo a passo, apresentação em tela cheia e exercícios com resposta verificada
 - [x] Álgebra e cálculo: derivada (tangente, secante com h → 0, gráfico de f′, máximos e mínimos), integral (área com sinal, somas de Riemann, função área), limites laterais, matrizes 2×2 como transformações do plano e sistemas lineares 2×2
+- [x] Números complexos: plano de Argand-Gauss (formas algébrica, trigonométrica e exponencial, módulo, argumento, conjugado), as quatro operações no plano, potências (De Moivre), raízes n-ésimas e transformações f(z)
 - [x] Estatística e probabilidade: dados com histograma, barras, pontos, setores e boxplot; medidas; simulações de moedas, dados, árvore, lei dos grandes números, binomial e normal
 
 ## Modo aula
@@ -136,3 +137,17 @@ Aba **Álgebra e cálculo**, com cinco telas sobre o plano cartesiano (arrastar 
 Salvar, exportar imagem e o vídeo funcionam como nas outras abas. No banco de aulas há 5 roteiros: taxa de variação e derivada, área e integral, limites (tema "Introdução ao cálculo"), matrizes como transformações e sistemas lineares 2×2 (tema "Sequências e álgebra"), em `src/modules/lesson/calcLessons.ts`. As cenas são estados da aba (`{ module: "calc", snapshot: { mode, der/int/lim/mat/sys, view, play } }`).
 
 Código em `src/modules/calc/`: `math.ts` (derivadas, integrais, limites, matrizes e sistemas), `draw.ts` (desenho), `state.ts` (estado, exemplos e leitura de arquivos).
+
+## Números complexos
+
+Aba **Números complexos**, com cinco telas sobre o plano de Argand-Gauss (eixos Re e Im). Os números podem ser digitados como `3 + 4i`, `1 + i√3`, `2(cos 60° + i sen 60°)`, `2 cis 45°` ou `e^(iπ/3)`, ou arrastados no plano:
+
+- **Plano.** O ponto z com as partes real e imaginária, módulo, argumento (em graus e em π quando é notável), conjugado, oposto e a circunferência |z|. O painel dá as formas algébrica, trigonométrica e exponencial com a conta do módulo. O botão **Girar z** passeia por todos os números de mesmo módulo.
+- **Operações.** z e w arrastáveis; soma (paralelogramo), subtração (vetor de w até z), produto (gira pelo ângulo de w e estica por |w|) e divisão (pelo conjugado). O botão **Aplicar** anima a operação e o painel mostra a conta passo a passo e, no produto e na divisão, módulos e argumentos.
+- **Potências.** z, z², z³… numa espiral, com a fórmula de De Moivre, tabela e o ciclo das potências de i. **Elevar** mostra as potências uma a uma.
+- **Raízes.** As n raízes de w (n de 2 a 12) como vértices de um polígono regular, com a fórmula e a lista das raízes.
+- **Transformar.** Casinha, grade ou círculo sob f(z) = c·z (rotação e homotetia), z + c (translação), z̄ (reflexão), z² e 1/z (inversão), com animação do movimento.
+
+Salvar, exportar imagem e o vídeo funcionam como nas outras abas. No banco de aulas (tema "Números complexos") há 3 roteiros com 7 exercícios, em `src/modules/lesson/complexLessons.ts`. As cenas são estados da aba (`{ module: "complex", snapshot: { mode, plano/ops/pot/rai/tra, view, play } }`).
+
+Código em `src/modules/complex/`: `math.ts` (contas, leitura e escrita dos números), `draw.ts` (desenho), `state.ts` (estado, exemplos e leitura de arquivos).

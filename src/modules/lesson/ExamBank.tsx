@@ -40,7 +40,7 @@ export function ExamBank({ onStart }: { onStart: (l: Lesson) => void }) {
         && (!source || src.id === source)
         && (!themeF || q.theme === themeF)
         && (!diff || q.difficulty === diff)
-        && (tool === "" || (tool === "animada" ? q.tools.length > 0 : tool === "sem" ? q.tools.length === 0 : q.tools.includes(tool)));
+        && (tool === "" || (tool === "animada" ? !!(q.solver || q.steps?.length) : tool === "sem" ? q.tools.length === 0 : q.tools.includes(tool)));
     }).map((x) => x.q);
   }, [indexed, query, exam, source, themeF, tool, diff]);
 
@@ -139,7 +139,8 @@ export function ExamBank({ onStart }: { onStart: (l: Lesson) => void }) {
 }
 
 function QuestionCard({ q, onOpen }: { q: ExamQuestion; onOpen: () => void }) {
-  const animated = q.tools.length > 0;
+  const animated = !!(q.solver || q.steps?.length);
+  const withTool = q.tools.length > 0;
   return (
     <div className="ll-card eb-card" role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === "Enter" && onOpen()}>
       <span className="ll-card-title">Questão {q.number}</span>
@@ -151,12 +152,12 @@ function QuestionCard({ q, onOpen }: { q: ExamQuestion; onOpen: () => void }) {
         </span>
       </span>
       <span className="ll-bncc">
-        {animated
+        {withTool
           ? q.tools.map((t) => <span key={t} className="eb-tool">{TOOL_LABEL[t]}</span>)
           : <span>só texto</span>}
       </span>
       <span className="ll-card-foot">
-        <span className="ll-play">{animated ? <Sparkles size={13} /> : <Play size={13} />} {animated ? "Resolução animada" : "Resolver"}</span>
+        <span className="ll-play">{animated || withTool ? <Sparkles size={13} /> : <Play size={13} />} {animated ? "Resolução animada" : withTool ? "Resolução com gráfico" : "Resolver"}</span>
       </span>
     </div>
   );

@@ -247,6 +247,13 @@ export function toUnits(scene: Scene, on: string | undefined, p: Pt, params: Rec
   return ax ? axesToUnits(ax, x, y) : [x, y];
 }
 
+/** Tudo visível, na posição inicial: a vista do editor para montar a cena. */
+export function layoutState(scene: Scene): SceneState {
+  const objs = new Map<string, ObjState>();
+  for (const o of scene.objects) objs.set(o.id, { ...fresh(o), shown: 1 });
+  return { objs, params: { ...(scene.params ?? {}) }, caption: null };
+}
+
 export function stateAt(scene: Scene, t: number): SceneState {
   const objs = new Map<string, ObjState>();
   for (const o of scene.objects) objs.set(o.id, fresh(o));

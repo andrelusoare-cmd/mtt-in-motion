@@ -33,6 +33,7 @@ import * as ITA_2013 from "./provas/ita2013";
 import * as ITA_2012 from "./provas/ita2012";
 import * as ITA_2011 from "./provas/ita2011";
 import * as ITA_2010 from "./provas/ita2010";
+import * as ITA_2009 from "./provas/ita2009";
 
 export type Exam = "ITA" | "IME" | "AFA" | "EN";
 export const EXAMS: { id: Exam; name: string }[] = [
@@ -129,6 +130,7 @@ export const SOURCES: ExamSource[] = [
   ITA_2012.SOURCE,
   ITA_2011.SOURCE,
   ITA_2010.SOURCE,
+  ITA_2009.SOURCE,
 ];
 
 export const sourceOf = (q: ExamQuestion) => SOURCES.find((s) => s.id === q.source)!;
@@ -898,6 +900,7 @@ export const QUESTIONS: ExamQuestion[] = [
   ...ITA_2020.QUESTIONS, ...ITA_2019.QUESTIONS, ...ITA_2018.QUESTIONS, ...ITA_2017.QUESTIONS, ...ITA_2016.QUESTIONS, ...ITA_2015.QUESTIONS, ...ITA_2014.QUESTIONS, ...ITA_2013.QUESTIONS, ...ITA_2012.QUESTIONS,
   ...ITA_2011.QUESTIONS,
   ...ITA_2010.QUESTIONS,
+  ...ITA_2009.QUESTIONS,
 ];
 
 /* ================================================================== */

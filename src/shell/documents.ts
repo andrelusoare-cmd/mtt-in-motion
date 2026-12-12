@@ -43,6 +43,11 @@ export interface DocumentHandler {
   imageSize(): { width: number; height: number };
   /** Desenho 2D (usado tanto para o PNG quanto para o SVG). */
   paint?(ctx: CanvasRenderingContext2D, opts: ImageOptions): void;
+  /**
+   * Quadro do vídeo vertical: o módulo enquadra o próprio desenho numa caixa de w × h pixels
+   * (com a animação em andamento). `unit` = pixels do vídeo por pixel de layout (1 em 1080 × 1920).
+   */
+  paintFrame?(ctx: CanvasRenderingContext2D, w: number, h: number, opts: { style: ExportStyle; unit: number }): void;
   /** Desenho que só existe como imagem (cena 3D). */
   renderCanvas?(opts: ImageOptions): HTMLCanvasElement;
   /** O módulo tem algo para mostrar como legenda. */

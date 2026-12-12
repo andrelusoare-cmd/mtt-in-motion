@@ -1,6 +1,6 @@
 import katex from "katex";
 import {
-  AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardCopy, ExternalLink, Grid3x3, Home, Pause, Play,
+  AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, ClipboardCopy, ExternalLink, Grid3x3, Home, Pause, Play,
   RotateCcw, SkipBack, Sparkles, Wand2, X,
 } from "lucide-react";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -10,6 +10,7 @@ import { isObj, useDocument } from "../../shell/documents";
 import { openExternal } from "../../shell/openExternal";
 import { inkColor, withStyle } from "../../shell/exportStyles";
 import { ModuleActive, TopbarActions } from "../../shell/TopbarActions";
+import { handleSolverCommands, publishSolver, requestVideo } from "../../shell/video/lessonBus";
 import { dist, type Vec } from "../geometry/model";
 import { Rich } from "../lesson/LessonMode";
 import { drawSolver } from "./draw";
@@ -85,7 +86,8 @@ export function SolverWorkspace() {
   const failed = useMemo(() => checks.flat().filter((c) => !c.ok), [checks]);
 
   const total = script.steps.length; // índice total = tela da resposta
-  const step = index < total ? script.steps[index] : null;
+  // index -1 = tela do enunciado (só a figura dada; usada no vídeo antes do passo 1)
+  const step = index >= 0 && index < total ? script.steps[index] : null;
   const visible = useMemo(() => visibleAt(script, index), [script, index]);
   const focus = useMemo(() => new Set(step?.focus ?? []), [step]);
 
@@ -172,6 +174,33 @@ export function SolverWorkspace() {
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }, [isActive]);
+
+  // ---------- Vídeo para Reels/Shorts ----------
+  // Publica a questão aberta para o gravador montar legendas e conduzir os passos sozinho
+  useEffect(() => {
+    if (!isActive || mode !== "solve") { publishSolver(null); return; }
+    publishSolver({
+      title: script.title, source: script.source, statement: script.statement, choices: script.choices,
+      steps: script.steps.map((st) => ({ title: st.title, text: st.text, formula: st.formula, anim: (st.show?.length ?? 0) * STAGGER + DUR })),
+      answer: script.answer.text, index,
+    });
+  }, [isActive, mode, script, index]);
+  useEffect(() => () => publishSolver(null), []);
+  useEffect(() => {
+    if (!isActive) return;
+    handleSolverCommands((c) => {
+      if (c.type !== "goto") return;
+      setPlaying(false); setMode("solve");
+      if (c.index < 0) {
+        // Volta ao enunciado: a figura dada é desenhada de novo, do zero
+        const base = visibleAt(script, -1), t0 = now();
+        prevVisible.current = base;
+        starts.current = new Map([...base].map((id) => [id, t0]));
+      }
+      setIndex(Math.max(-1, Math.min(total, c.index)));
+    });
+    return () => handleSolverCommands(null);
+  }, [isActive, total, script]);
 
   // ---------- Reprodução automática ----------
   useEffect(() => {
@@ -273,6 +302,27 @@ export function SolverWorkspace() {
       try { loadScript(validateScript(data.script), at); } catch (e) { throw new Error(`Roteiro inválido: ${(e as Error).message}`); }
     },
     imageSize: () => ({ width: viewport.width, height: viewport.height }),
+    paintFrame: (ctx, w, h, o) => withStyle(o.style, () => {
+      // Enquadra a figura inteira (com o que ainda vai aparecer) na caixa do vídeo, com traços e rótulos maiores
+      const k = 1.7 * o.unit, vw = w / k, vh = h / k;
+      const b = bounds(original);
+      let v: Viewport = { ...viewport, width: vw, height: vh };
+      if (b) {
+        const bw = Math.max(b.x1 - b.x0, 1), bh = Math.max(b.y1 - b.y0, 1);
+        const scale = Math.min((vw - 70) / bw, (vh - 70) / bh);
+        v = { width: vw, height: vh, scale, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2 };
+      }
+      const t = now();
+      const reveal = new Map<string, number>();
+      for (const [id, st] of starts.current) reveal.set(id, Math.max(0, Math.min(1, (t - st) / DUR)));
+      ctx.save();
+      ctx.scale(k, k);
+      drawSolver(ctx, v, {
+        objects: script.objects.map((x, i) => ({ ...x, color: inkColor(o.style, colorOf(x, [1, 2, 4, 5, 6][i % 5])) })),
+        shapes: original, reveal, focus, time: t, hovered: null, showGrid: grid, showAxes: grid,
+      });
+      ctx.restore();
+    }),
     paint: (ctx, o) => withStyle(o.style, () =>
       drawSolver(ctx, viewport, {
         objects: script.objects.map((x, i) => ({ ...x, color: inkColor(o.style, colorOf(x, [1, 2, 4, 5, 6][i % 5])) })),
@@ -434,7 +484,7 @@ export function SolverWorkspace() {
             style={{ cursor: hovered ? "grab" : "default" }}
           />
           <div className="sv-top">
-            <span className="sv-top-step">{index < total ? `Passo ${index + 1} de ${total}` : "Resposta"}</span>
+            <span className="sv-top-step">{index < 0 ? "Enunciado" : index < total ? `Passo ${index + 1} de ${total}` : "Resposta"}</span>
             <span className="sv-top-title">{step ? step.title : script.title}</span>
           </div>
           {(step?.formula || index === total) && (
@@ -457,6 +507,9 @@ export function SolverWorkspace() {
             <span className="sv-sep" />
             <button className={`icon-btn ${grid ? "on" : ""}`} title="Malha e eixos" onClick={() => setGrid((g) => !g)}><Grid3x3 size={16} /></button>
             <button className="icon-btn" title="Enquadrar a figura" onClick={fit}><Home size={16} /></button>
+            <button className="btn small sv-video" title="Gerar um vídeo vertical (Reels, Shorts) com a resolução se desenhando passo a passo" onClick={() => requestVideo({ auto: true })}>
+              <Clapperboard size={14} /> Gerar vídeo
+            </button>
             {movedAny && <button className="icon-btn" title="Restaurar a figura do enunciado" onClick={() => setMoved({})}><RotateCcw size={16} /></button>}
           </div>
           {movedAny && <div className="sv-moved">Você mudou a figura: as relações gerais continuam valendo, mas os números do enunciado não. <button onClick={() => setMoved({})}>Restaurar</button></div>}

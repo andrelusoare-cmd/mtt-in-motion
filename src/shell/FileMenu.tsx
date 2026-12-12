@@ -180,7 +180,7 @@ export function FileMenu({ active, onActivate }: { active: ModuleId; onActivate:
           notify={notify}
         />
       )}
-      <VideoRecorder active={active} open={videoOpen} onClose={() => setVideoOpen(false)} notify={notify} />
+      <VideoRecorder active={active} open={videoOpen} onOpen={() => setVideoOpen(true)} onClose={() => setVideoOpen(false)} notify={notify} />
       {toast && (
         <div className={`toast ${toast.error ? "error" : ""}`} role="status">
           {toast.error ? <X size={15} /> : <Check size={15} />} {toast.text}

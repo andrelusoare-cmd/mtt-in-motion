@@ -9,7 +9,10 @@ import { DocumentRegistry, MODULE_NAMES, type DocumentHandler, type ModuleId } f
 import { saveAs, type FileFilter } from "../fileio";
 import { composeFrame, LAYOUT_W, type FrameText, type Look } from "./compose";
 import { createEncoder, type VideoEncoderHandle } from "./encoder";
-import { currentLesson, onLesson, sendLessonCommand, type LessonCommand, type LessonSnapshot } from "./lessonBus";
+import {
+  currentLesson, currentSolver, onLesson, onSolver, onVideoRequest, sendLessonCommand, sendSolverCommand,
+  type LessonCommand, type LessonSnapshot, type SolverSnapshot,
+} from "./lessonBus";
 import { plainText } from "./richText";
 import { createModuleSource, type Fit } from "./sources";
 import "./video.css";
@@ -85,8 +88,34 @@ function lessonFrame(l: LessonSnapshot, s: Settings): FrameText {
   };
 }
 
-function frameText(s: Settings, lesson: LessonSnapshot | null, module: ModuleId): FrameText {
+/** Questão do Resolver: enunciado ("pause e tente"), cada passo com a figura se desenhando e a resposta. */
+function solverFrame(q: SolverSnapshot, s: Settings): FrameText {
+  const n = q.steps.length;
+  const kicker = q.source || "Resolver";
+  // Barra de progresso: enunciado, cada passo e a resposta
+  const progress = { index: q.index + 1, steps: [{ exercise: true }, ...q.steps.map(() => ({ exercise: false })), { exercise: false }] };
+  if (q.index < 0) {
+    return {
+      kicker, title: q.title, caption: [q.statement, ...(q.choices ?? [])],
+      badge: { text: "Pause e tente resolver", tone: "amber" }, progress, brand: s.brand,
+    };
+  }
+  if (q.index >= n) {
+    return { kicker, title: "Resposta", caption: [q.answer], badge: { text: "Resolução", tone: "accent" }, progress, brand: s.brand };
+  }
+  const st = q.steps[q.index];
+  return {
+    kicker: `${kicker} · Passo ${q.index + 1} de ${n}`,
+    title: st.title,
+    caption: st.formula ? [...st.text, `$${st.formula}$`] : st.text,
+    progress,
+    brand: s.brand,
+  };
+}
+
+function frameText(s: Settings, lesson: LessonSnapshot | null, module: ModuleId, solver: SolverSnapshot | null = null): FrameText {
   if (lesson && s.lessonText) return lessonFrame(lesson, s);
+  if (solver && module === "solver" && s.lessonText) return solverFrame(solver, s);
   return {
     kicker: s.kicker.trim() || MODULE_NAMES[module],
     title: s.title.trim() || "Título do vídeo",
@@ -99,7 +128,9 @@ function frameText(s: Settings, lesson: LessonSnapshot | null, module: ModuleId)
 /* Roteiro automático                                                  */
 /* ------------------------------------------------------------------ */
 
-interface Segment { duration: number; command: LessonCommand }
+type Segment =
+  | { duration: number; command: LessonCommand; target?: "lesson" }
+  | { duration: number; command: { type: "goto"; index: number }; target: "solver" };
 
 /** Tempo para ler o texto com calma (cerca de 3 palavras por segundo) mais uma folga. */
 const readingTime = (paras: string[]) => plainText(paras.join(" ")).split(/\s+/).filter(Boolean).length / 3.2 + 1;
@@ -119,6 +150,18 @@ function planLesson(l: LessonSnapshot, s: Settings): Segment[] {
   return out;
 }
 
+/** Resolver: enunciado com tempo para pensar, cada passo (animação + leitura) e a resposta. */
+function planSolver(q: SolverSnapshot, s: Settings): Segment[] {
+  const out: Segment[] = [];
+  const statement = [q.statement, ...(q.choices ?? [])];
+  out.push({ duration: Math.max(s.stepSeconds, readingTime(statement)) + 3, command: { type: "goto", index: -1 }, target: "solver" });
+  q.steps.forEach((st, i) => {
+    out.push({ duration: st.anim + Math.max(s.stepSeconds, readingTime(st.text)), command: { type: "goto", index: i }, target: "solver" });
+  });
+  out.push({ duration: Math.max(s.stepSeconds, readingTime([q.answer])) + 1.5, command: { type: "goto", index: q.steps.length }, target: "solver" });
+  return out;
+}
+
 /* ------------------------------------------------------------------ */
 /* Componente                                                          */
 /* ------------------------------------------------------------------ */
@@ -132,28 +175,42 @@ interface Recording {
   plan: Segment[] | null;
   segment: number;
   stopping: boolean;
+  /** Título da questão do Resolver (nome do arquivo). */
+  solverTitle?: string;
 }
 
-export function VideoRecorder({ active, open, onClose, notify }: {
-  active: ModuleId; open: boolean; onClose: () => void; notify: (t: Toast) => void;
+export function VideoRecorder({ active, open, onOpen, onClose, notify }: {
+  active: ModuleId; open: boolean; onOpen: () => void; onClose: () => void; notify: (t: Toast) => void;
 }) {
   const registry = useContext(DocumentRegistry);
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [lesson, setLesson] = useState<LessonSnapshot | null>(currentLesson);
+  const [solverQ, setSolverQ] = useState<SolverSnapshot | null>(currentSolver);
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [saving, setSaving] = useState(false);
   const previewRef = useRef<HTMLCanvasElement>(null);
 
   // Valores mais recentes para o laço de desenho (que não re-renderiza)
-  const live = useRef({ settings, lesson, active });
-  live.current = { settings, lesson, active };
+  // A aula, quando aberta, manda nos textos; senão vale a questão aberta no Resolver
+  const solver = !lesson && active === "solver" ? solverQ : null;
+  const live = useRef({ settings, lesson, active, solver });
+  live.current = { settings, lesson, active, solver };
   const rec = useRef<Recording | null>(null);
   // Quando o texto mudou pela última vez, por canvas (a prévia e a gravação têm relógios diferentes)
   const textKeys = useRef(new WeakMap<HTMLCanvasElement, { key: string; since: number }>());
   const source = useRef(createModuleSource());
 
   useEffect(() => onLesson(setLesson), []);
+  useEffect(() => onSolver(setSolverQ), []);
+  // Botão "Gerar vídeo" (Resolver, modo aula): abre já pronto para gravar tudo sozinho
+  const openRef = useRef(onOpen);
+  openRef.current = onOpen;
+  useEffect(() => onVideoRequest((r) => {
+    if (rec.current) return;
+    setSettings((s) => ({ ...s, lessonText: true, auto: r.auto }));
+    openRef.current();
+  }), []);
   useEffect(() => {
     const { title, caption, kicker, ...rest } = settings;
     void title; void caption; void kicker;
@@ -165,9 +222,9 @@ export function VideoRecorder({ active, open, onClose, notify }: {
 
   /** Desenha um quadro no canvas (prévia ou gravação). */
   const draw = useCallback((canvas: HTMLCanvasElement, t: number) => {
-    const { settings: s, lesson: l, active: m } = live.current;
+    const { settings: s, lesson: l, active: m, solver: q } = live.current;
     const ctx = canvas.getContext("2d")!;
-    const f = frameText(s, l, m);
+    const f = frameText(s, l, m, q);
     const key = `${f.title}|${f.caption.join("|")}|${f.badge?.text ?? ""}`;
     let tk = textKeys.current.get(canvas);
     if (!tk || tk.key !== key || tk.since > t) { tk = { key, since: t }; textKeys.current.set(canvas, tk); }
@@ -216,7 +273,8 @@ export function VideoRecorder({ active, open, onClose, notify }: {
       const { blob, ext } = await r.encoder.finish();
       rec.current = null;
       const { settings: s, lesson: l } = live.current;
-      const base = slug(l && s.lessonText ? l.lessonTitle : s.title || "video") + "-vertical";
+      const q = r.solverTitle;
+      const base = slug(l && s.lessonText ? l.lessonTitle : q && s.lessonText ? q : s.title || "video") + "-vertical";
       const saved = await saveAs(base, blob, ext === "mp4" ? MP4 : WEBM);
       if (saved) {
         const note = ext === "webm" ? " (este sistema não grava MP4; converta antes de postar no Instagram)" : "";
@@ -241,9 +299,16 @@ export function VideoRecorder({ active, open, onClose, notify }: {
       draw(canvas, 0);
       const encoder = await createEncoder(canvas, FPS);
       let plan: Segment[] | null = null;
-      const l = live.current.lesson;
+      const l = live.current.lesson, q = live.current.solver;
       if (s.auto && l && s.lessonText) plan = planLesson(l, s);
-      rec.current = { started: performance.now(), canvas, encoder, plan, segment: -1, stopping: false };
+      else if (s.auto && q && s.lessonText) plan = planSolver(q, s);
+      const solverPlan = !!plan && !!q && !l;
+      // Já começa no enunciado, com a figura dada se desenhando no primeiro quadro
+      if (solverPlan) sendSolverCommand({ type: "goto", index: -1 });
+      rec.current = {
+        started: performance.now(), canvas, encoder, plan, segment: solverPlan ? 0 : -1, stopping: false,
+        solverTitle: q && !l ? q.title : undefined,
+      };
       setElapsed(0);
       setRecording(true);
       onClose();
@@ -268,7 +333,12 @@ export function VideoRecorder({ active, open, onClose, notify }: {
         let acc = 0, idx = r.plan.length;
         for (let i = 0; i < r.plan.length; i++) { if (t < acc + r.plan[i].duration) { idx = i; break; } acc += r.plan[i].duration; }
         if (idx >= r.plan.length) { void stop(true); return; }
-        if (idx !== r.segment) { r.segment = idx; sendLessonCommand(r.plan[idx].command); }
+        if (idx !== r.segment) {
+          r.segment = idx;
+          const seg = r.plan[idx];
+          if (seg.target === "solver") sendSolverCommand(seg.command);
+          else sendLessonCommand(seg.command);
+        }
       } else if (s.duration > 0 && t >= s.duration) {
         void stop(true);
         return;
@@ -308,7 +378,7 @@ export function VideoRecorder({ active, open, onClose, notify }: {
     <>
       {open && !recording && (
         <SetupDialog
-          settings={settings} set={set} lesson={lesson} active={active}
+          settings={settings} set={set} lesson={lesson} solver={solver} active={active}
           previewRef={previewRef} onClose={onClose} onStart={start}
           sourceNote={sourceNote(getDoc())}
         />
@@ -348,17 +418,18 @@ const DURATIONS = [
   { value: 60, label: "60 s" },
 ];
 
-function SetupDialog({ settings: s, set, lesson, active, previewRef, onClose, onStart, sourceNote }: {
+function SetupDialog({ settings: s, set, lesson, solver, active, previewRef, onClose, onStart, sourceNote }: {
   settings: Settings;
   set: <K extends keyof Settings>(k: K, v: Settings[K]) => void;
   lesson: LessonSnapshot | null;
+  solver: SolverSnapshot | null;
   active: ModuleId;
   previewRef: React.RefObject<HTMLCanvasElement | null>;
   onClose: () => void;
   onStart: () => void;
   sourceNote: string | null;
 }) {
-  const useLesson = !!lesson && s.lessonText;
+  const useLesson = (!!lesson || !!solver) && s.lessonText;
   return (
     <div className="modal-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal video-modal" role="dialog" aria-label="Gravar vídeo vertical">
@@ -400,6 +471,39 @@ function SetupDialog({ settings: s, set, lesson, active, previewRef, onClose, on
                     Cada passo fica na tela o tempo de ler a legenda. Nos exercícios, o vídeo mostra o enunciado com
                     “Pause e tente resolver” e depois a resolução.
                   </p>
+                )}
+              </>
+            )}
+
+            {solver && !lesson && (
+              <>
+                <div className="menu-label">Resolução passo a passo</div>
+                <label className="export-check">
+                  <input type="checkbox" checked={s.lessonText} onChange={(e) => set("lessonText", e.target.checked)} />
+                  Textos da questão “{solver.title}”
+                </label>
+                {s.lessonText && (
+                  <label className="export-check">
+                    <input type="checkbox" checked={s.auto} onChange={(e) => set("auto", e.target.checked)} />
+                    Gravar a resolução inteira sozinho
+                  </label>
+                )}
+                {useLesson && s.auto && (
+                  <>
+                    <div className="video-row">
+                      <span>Tempo mínimo por passo</span>
+                      <div className="seg export-seg">
+                        {[4, 6, 8].map((n) => (
+                          <button key={n} className={s.stepSeconds === n ? "on" : ""} onClick={() => set("stepSeconds", n)}>{n} s</button>
+                        ))}
+                      </div>
+                    </div>
+                    <p className="export-note">
+                      O vídeo abre no enunciado com “Pause e tente resolver”, desenha a figura passo a passo com a
+                      explicação de cada passo e termina na resposta. Ao terminar, ele se salva sozinho
+                      (cerca de {fmtTime(planSolver(solver, s).reduce((a, b) => a + b.duration, 0))}).
+                    </p>
+                  </>
                 )}
               </>
             )}

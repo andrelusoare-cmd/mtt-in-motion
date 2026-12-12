@@ -442,6 +442,6 @@ export const QUESTIONS: ExamQuestion[] = [
       "Área de $ANQ$: $\\frac12 \\cdot n \\cdot \\frac{6n}{2n + 9} = \\frac32 \\Rightarrow 6n^2 - 2n - 9 = 0$.",
       "$n = \\frac{1 + \\sqrt{55}}{6} \\approx 1{,}40$, que fica entre $A$ e $B$.",
     ],
-    solutionScene: fn(["y = 2x/3", "y = 3 - 3x/((1 + √55)/6)"], 1.5, 1.2, 70),
+    solutionScene: fn(["y = 2x/3", "y = 3 - 3x/((1 + √(55))/6)"], 1.5, 1.2, 70),
   },
 ];

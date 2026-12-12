@@ -9,6 +9,8 @@ export interface VideoEncoderHandle {
   frame(t: number): Promise<void>;
   finish(): Promise<{ blob: Blob; ext: "mp4" | "webm" }>;
   cancel(): Promise<void>;
+  /** O codificador lê o canvas em tempo real (MediaRecorder): os quadros precisam sair no ritmo do vídeo. */
+  realtime?: boolean;
 }
 
 export async function createEncoder(canvas: HTMLCanvasElement, fps: number): Promise<VideoEncoderHandle> {
@@ -62,6 +64,7 @@ function mediaRecorderEncoder(canvas: HTMLCanvasElement, fps: number): VideoEnco
   rec.start(1000);
   const stopped = () => new Promise<void>((r) => { rec.onstop = () => r(); rec.stop(); });
   return {
+    realtime: true,
     async frame() { /* captureStream lê o canvas sozinho */ },
     async finish() {
       await stopped();

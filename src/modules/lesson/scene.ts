@@ -72,7 +72,7 @@ export interface SnapshotScene {
   snapshot: unknown;
 }
 
-export type AnyModule = "functions" | "geometry" | "solids" | "space" | "solver" | "stats" | "calc" | "complex";
+export type AnyModule = "functions" | "geometry" | "solids" | "space" | "solver" | "stats" | "calc" | "complex" | "animate";
 
 export type ModuleScene = FunctionsScene | GeometryScene | SolidsScene | StatsScene;
 export type Scene = ModuleScene | SnapshotScene;

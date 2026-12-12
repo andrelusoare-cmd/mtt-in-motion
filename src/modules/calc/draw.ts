@@ -46,7 +46,7 @@ function curve(ctx: CanvasRenderingContext2D, v: Viewport, f: (x: number) => num
   drawFunction(ctx, v, { id: "", fn: f, color, dashed, selected });
 }
 
-function line(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, color: string, width = 2, dash?: number[]) {
+export function line(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, color: string, width = 2, dash?: number[]) {
   ctx.save();
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
@@ -65,7 +65,7 @@ function fullLine(ctx: CanvasRenderingContext2D, v: Viewport, x0: number, y0: nu
   line(ctx, X(v, xa), Y(v, y0 + m * (xa - x0)), X(v, xb), Y(v, y0 + m * (xb - x0)), color, width, dash);
 }
 
-function dot(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, o: { r?: number; hollow?: boolean; ring?: boolean } = {}) {
+export function dot(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, o: { r?: number; hollow?: boolean; ring?: boolean } = {}) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return;
   const r = o.r ?? 5;
   ctx.save();
@@ -80,7 +80,7 @@ function dot(ctx: CanvasRenderingContext2D, x: number, y: number, color: string,
   ctx.restore();
 }
 
-function arrow(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, color: string, width = 3) {
+export function arrow(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, color: string, width = 3) {
   const len = Math.hypot(x1 - x0, y1 - y0);
   if (len < 1) return;
   const ux = (x1 - x0) / len, uy = (y1 - y0) / len;
@@ -97,7 +97,7 @@ function arrow(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number
   ctx.restore();
 }
 
-function poly(ctx: CanvasRenderingContext2D, pts: [number, number][], fill?: string, stroke?: string, width = 1.5, dash?: number[]) {
+export function poly(ctx: CanvasRenderingContext2D, pts: [number, number][], fill?: string, stroke?: string, width = 1.5, dash?: number[]) {
   if (pts.length < 2) return;
   ctx.save();
   ctx.beginPath();

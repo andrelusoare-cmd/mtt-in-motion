@@ -1,5 +1,5 @@
 import "@fontsource-variable/inter";
-import { Axis3d, Box, ChartColumn, LineChart, Shapes, Sigma, Wand2 } from "lucide-react";
+import { Axis3d, Box, ChartColumn, LineChart, Orbit, Shapes, Sigma, Wand2 } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentType, type RefObject } from "react";
 import { BrandLogo } from "./brand/BrandMark";
 import { FunctionsWorkspace } from "./modules/functions/FunctionsWorkspace";
@@ -9,6 +9,7 @@ import { SolverWorkspace } from "./modules/solver/SolverWorkspace";
 import { SpaceWorkspace } from "./modules/space/SpaceWorkspace";
 import { StatsWorkspace } from "./modules/stats/StatsWorkspace";
 import { CalcWorkspace } from "./modules/calc/CalcWorkspace";
+import { ComplexWorkspace } from "./modules/complex/ComplexWorkspace";
 import { InkBoard } from "./modules/lesson/board/InkBoard";
 import { LessonLibrary } from "./modules/lesson/Library";
 import { LessonLauncher, LessonPanel, LessonProvider, useLessonMode } from "./modules/lesson/LessonMode";
@@ -27,6 +28,7 @@ const MODULES: { id: ModuleId; label: string; icon: ComponentType<{ size?: numbe
   { id: "space", label: "Geometria espacial", icon: Axis3d, Component: SpaceWorkspace },
   { id: "stats", label: "Estatística", icon: ChartColumn, Component: StatsWorkspace },
   { id: "calc", label: "Álgebra e cálculo", icon: Sigma, Component: CalcWorkspace },
+  { id: "complex", label: "Números complexos", icon: Orbit, Component: ComplexWorkspace },
   { id: "solver", label: "Resolver", icon: Wand2, Component: SolverWorkspace },
 ];
 

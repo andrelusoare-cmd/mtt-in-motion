@@ -17,7 +17,8 @@ export type QuestionAnswer =
   | { type: "number"; expr: string; tol?: number }
   | { type: "set"; exprs: string[] }
   | { type: "point"; x: string; y: string }
-  | { type: "choice"; options: string[]; correct: number };
+  | { type: "choice"; options: string[]; correct: number }
+  | { type: "open"; tex?: string };
 
 export interface Question {
   prompt: string[];
@@ -195,6 +196,8 @@ export function makeQuestion(q: Question, r: Rng, scene?: Scene, reveal?: Scene)
     answer = { type: "set", values: a.exprs.map((e) => evalExpr(e, scope)).filter((v) => !Number.isNaN(v)) };
   } else if (a.type === "point") {
     answer = { type: "point", x: evalExpr(a.x, scope), y: evalExpr(a.y, scope) };
+  } else if (a.type === "open") {
+    answer = { type: "open", tex: a.tex ? f(a.tex) : undefined };
   } else {
     answer = { type: "choice", options: a.options.map(f), correct: a.correct };
   }

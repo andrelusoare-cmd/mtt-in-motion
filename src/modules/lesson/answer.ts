@@ -14,7 +14,9 @@ export type AnswerSpec =
   /** Par ordenado (x, y). */
   | { type: "point"; x: number; y: number; tex?: string }
   /** Múltipla escolha: alternativas em texto com $tex$. */
-  | { type: "choice"; options: string[]; correct: number };
+  | { type: "choice"; options: string[]; correct: number }
+  /** Discursiva: o aluno resolve no caderno, vê a resolução e diz se acertou. `tex` é o resultado final. */
+  | { type: "open"; tex?: string };
 
 export interface Verdict {
   ok: boolean;
@@ -71,6 +73,8 @@ export function near(a: number, b: number, tol?: number) {
 
 export function check(spec: AnswerSpec, input: string | number): Verdict {
   switch (spec.type) {
+    case "open":
+      return input === "ok" ? { ok: true, message: "Boa! Resolução conferida." } : { ok: false, message: "Compare seu caminho com a resolução." };
     case "choice": {
       const ok = input === spec.correct;
       return { ok, message: ok ? "Isso mesmo!" : "Não é essa. Pense de novo." };

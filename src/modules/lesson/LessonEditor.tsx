@@ -482,6 +482,7 @@ const ANSWER_TYPES: { id: QuestionAnswer["type"]; label: string }[] = [
   { id: "set", label: "Vários valores" },
   { id: "point", label: "Ponto (x; y)" },
   { id: "choice", label: "Alternativas" },
+  { id: "open", label: "Discursiva" },
 ];
 
 function QuestionEditor({ step, q, onChange, reveal }: { step: Step; q: Question; onChange: (q: Question) => void; reveal: ReactNode }) {
@@ -502,6 +503,7 @@ function QuestionEditor({ step, q, onChange, reveal }: { step: Step; q: Question
     setAnswer(t === "number" ? { type: "number", expr: first }
       : t === "set" ? { type: "set", exprs: first ? [first] : [] }
       : t === "point" ? { type: "point", x: first, y: "" }
+      : t === "open" ? { type: "open", tex: first }
       : { type: "choice", options: ["", "", "", ""], correct: 0 });
   };
 
@@ -553,6 +555,12 @@ function QuestionEditor({ step, q, onChange, reveal }: { step: Step; q: Question
             <span className="ed-val">{a.x && a.y ? `(${value(a.x).replace("= ", "")}; ${value(a.y).replace("= ", "")})` : ""}</span>
           </div>
         )}
+        {a.type === "open" && (
+          <div className="ed-answer">
+            <input className="ed-mono" value={a.tex ?? ""} placeholder="Resultado final em LaTeX (opcional), ex.: x = \\frac{3}{2}" onChange={(e) => setAnswer({ type: "open", tex: e.target.value })} />
+            <span className="ed-val">o aluno resolve, vê a resolução e marca se acertou</span>
+          </div>
+        )}
         {a.type === "choice" && (
           <div className="ed-options">
             {a.options.map((o, i) => (
@@ -596,6 +604,7 @@ function Preview({ ex, onReroll }: { ex: Exercise; onReroll?: () => void }) {
   const answer = a.type === "choice" ? `alternativa ${String.fromCharCode(65 + a.correct)}`
     : a.type === "number" ? brNum(a.value, 4)
     : a.type === "set" ? a.values.map((v) => brNum(v, 4)).join("; ")
+    : a.type === "open" ? `discursiva${a.tex ? ` (${a.tex})` : ""}`
     : `(${brNum(a.x, 4)}; ${brNum(a.y, 4)})`;
   return (
     <div className="ed-preview-ex">

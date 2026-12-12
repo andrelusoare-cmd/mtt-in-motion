@@ -445,6 +445,7 @@ function ExerciseBox({ ex, st, onPatch, onReveal, onAnother }: {
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const finished = st.solved || st.revealed;
+  const open = ex.answer.type === "open";
 
   const verify = (value: string | number) => {
     if (finished) return;
@@ -458,6 +459,7 @@ function ExerciseBox({ ex, st, onPatch, onReveal, onAnother }: {
     const a = ex.answer;
     if (a.type === "choice") return null;
     if (a.tex) return a.tex;
+    if (a.type === "open") return null;
     const n = (x: number) => (Math.round(x * 100) / 100).toString().replace(".", "{,}");
     if (a.type === "number") return n(a.value);
     if (a.type === "set") return [...a.values].sort((p, q) => p - q).map(n).join(";\\ ");
@@ -488,6 +490,28 @@ function ExerciseBox({ ex, st, onPatch, onReveal, onAnother }: {
               </button>
             );
           })}
+        </div>
+      ) : open ? (
+        <div className="ex-open">
+          <textarea
+            value={st.input}
+            rows={3}
+            placeholder="Discursiva: resolva no caderno. Se quiser, anote aqui o seu resultado."
+            onChange={(e) => onPatch({ input: e.target.value })}
+            spellCheck={false}
+          />
+          {!finished && (
+            <button className="btn primary" onClick={() => { onPatch({ revealed: true }); onReveal(); }}>
+              <Eye size={15} /> Ver resolução
+            </button>
+          )}
+          {finished && !st.feedback && (
+            <div className="ex-self">
+              <span>Comparando com a resolução, você acertou?</span>
+              <button className="btn small primary" onClick={() => onPatch({ attempts: 1, solved: true, feedback: check(ex.answer, "ok") })}><Check size={14} /> Acertei</button>
+              <button className="btn small ghost" onClick={() => onPatch({ attempts: 1, feedback: check(ex.answer, "") })}><X size={14} /> Errei</button>
+            </div>
+          )}
         </div>
       ) : (
         <form className="ex-answer" onSubmit={(e) => { e.preventDefault(); verify(st.input); }}>
@@ -522,7 +546,7 @@ function ExerciseBox({ ex, st, onPatch, onReveal, onAnother }: {
 
       <div className="ex-tools">
         {!finished && !st.hint && <button className="btn small ghost" onClick={() => onPatch({ hint: true })}><Lightbulb size={14} /> Dica</button>}
-        {!finished && st.attempts > 0 && (
+        {!finished && !open && st.attempts > 0 && (
           <button className="btn small ghost" onClick={() => { onPatch({ revealed: true }); onReveal(); }}><Eye size={14} /> Ver resolução</button>
         )}
         {onAnother && <button className="btn small ghost" onClick={onAnother} title="Mesmo tipo de exercício, com outros números"><Dices size={14} /> Outro parecido</button>}

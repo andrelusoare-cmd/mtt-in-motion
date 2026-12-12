@@ -25,6 +25,7 @@ export function ExamBank({ onStart }: { onStart: (l: Lesson) => void }) {
   const [themeF, setThemeF] = useState<Theme | "">("");
   const [tool, setTool] = useState<ToolFilter>("");
   const [diff, setDiff] = useState(0);
+  const [kind, setKind] = useState<ExamQuestion["kind"] | "">("");
 
   const indexed = useMemo(() => QUESTIONS.map((q) => ({ q, text: fold(questionSearchText(q)) })), []);
   const usedThemes = useMemo(() => THEMES.filter((t) => QUESTIONS.some((q) => q.theme === t.id)), []);
@@ -40,11 +41,12 @@ export function ExamBank({ onStart }: { onStart: (l: Lesson) => void }) {
         && (!source || src.id === source)
         && (!themeF || q.theme === themeF)
         && (!diff || q.difficulty === diff)
+        && (!kind || q.kind === kind)
         && (tool === "" || (tool === "animada" ? !!(q.solver || q.steps?.length) : tool === "sem" ? q.tools.length === 0 : q.tools.includes(tool)));
     }).map((x) => x.q);
-  }, [indexed, query, exam, source, themeF, tool, diff]);
+  }, [indexed, query, exam, source, themeF, tool, diff, kind]);
 
-  const filtersOn = !!(query || exam || source || themeF || tool || diff);
+  const filtersOn = !!(query || exam || source || themeF || tool || diff || kind);
   const groups = SOURCES.map((s) => ({ s, items: results.filter((q) => q.source === s.id) })).filter((g) => g.items.length);
   const simTitle = () => {
     const parts = [exam || "Vestibulares militares", themeF ? themeLabel(themeF) : ""].filter(Boolean);
@@ -89,6 +91,11 @@ export function ExamBank({ onStart }: { onStart: (l: Lesson) => void }) {
             <option value="">Todos os temas</option>
             {usedThemes.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>
+          <select value={kind} onChange={(e) => setKind(e.target.value as ExamQuestion["kind"] | "")}>
+            <option value="">Testes e discursivas</option>
+            <option value="objetiva">Só testes</option>
+            <option value="discursiva">Só discursivas</option>
+          </select>
           <select value={tool} onChange={(e) => setTool(e.target.value as ToolFilter)}>
             <option value="">Todas as resoluções</option>
             <option value="animada">Com resolução animada</option>
@@ -96,7 +103,7 @@ export function ExamBank({ onStart }: { onStart: (l: Lesson) => void }) {
             {usedTools.map((t) => <option key={t} value={t}>Usa a aba {TOOL_LABEL[t]}</option>)}
           </select>
           {filtersOn && (
-            <button className="btn small ghost" onClick={() => { setQuery(""); setExam(""); setSource(""); setThemeF(""); setTool(""); setDiff(0); }}>
+            <button className="btn small ghost" onClick={() => { setQuery(""); setExam(""); setSource(""); setThemeF(""); setTool(""); setDiff(0); setKind(""); }}>
               Limpar filtros
             </button>
           )}
@@ -143,7 +150,7 @@ function QuestionCard({ q, onOpen }: { q: ExamQuestion; onOpen: () => void }) {
   const withTool = q.tools.length > 0;
   return (
     <div className="ll-card eb-card" role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === "Enter" && onOpen()}>
-      <span className="ll-card-title">Questão {q.number}</span>
+      <span className="ll-card-title">Questão {q.number}{q.kind === "discursiva" && <span className="eb-kind">discursiva</span>}</span>
       <span className="ll-card-sub">{q.topic}</span>
       <span className="ll-card-meta">
         <span>{themeLabel(q.theme)}</span>

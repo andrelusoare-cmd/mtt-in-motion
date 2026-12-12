@@ -134,6 +134,7 @@ function sanitizeAnswer(v: unknown): QuestionAnswer {
   switch (v.type) {
     case "set": return { type: "set", exprs: strs(v.exprs) };
     case "point": return { type: "point", x: str(v.x), y: str(v.y) };
+    case "open": return { type: "open", ...(str(v.tex) ? { tex: str(v.tex) } : {}) };
     case "choice": {
       const options = strs(v.options);
       const c = typeof v.correct === "number" ? Math.max(0, Math.min(options.length - 1, Math.round(v.correct))) : 0;

@@ -25,6 +25,7 @@ import * as ITA_2027 from "./provas/ita2027";
 import * as ITA_2020 from "./provas/ita2020";
 import * as ITA_2019 from "./provas/ita2019";
 import * as ITA_2018 from "./provas/ita2018";
+import * as ITA_2017 from "./provas/ita2017";
 
 export type Exam = "ITA" | "IME" | "AFA" | "EN";
 export const EXAMS: { id: Exam; name: string }[] = [
@@ -113,6 +114,7 @@ export const SOURCES: ExamSource[] = [
   ITA_2020.SOURCE,
   ITA_2019.SOURCE,
   ITA_2018.SOURCE,
+  ITA_2017.SOURCE,
 ];
 
 export const sourceOf = (q: ExamQuestion) => SOURCES.find((s) => s.id === q.source)!;
@@ -879,7 +881,7 @@ const ITA_2021: ExamQuestion[] = [
 
 export const QUESTIONS: ExamQuestion[] = [
   ...ITA_2027.QUESTIONS, ...ITA_2026.QUESTIONS, ...ITA_2025.QUESTIONS, ...ITA_2024.QUESTIONS, ...ITA_2023.QUESTIONS, ...ITA_2022.QUESTIONS, ...ITA_2021,
-  ...ITA_2020.QUESTIONS, ...ITA_2019.QUESTIONS, ...ITA_2018.QUESTIONS,
+  ...ITA_2020.QUESTIONS, ...ITA_2019.QUESTIONS, ...ITA_2018.QUESTIONS, ...ITA_2017.QUESTIONS,
 ];
 
 /* ================================================================== */

@@ -182,6 +182,9 @@ class Parser {
   peek() { return this.s[this.i]; }
   eof() { return this.i >= this.s.length; }
 
+  /** Começo de \right (e não de \rightarrow). */
+  atRight() { return this.s.startsWith("\\right", this.i) && !/[a-zA-Z]/.test(this.s[this.i + 6] ?? ""); }
+
   skipSpace() { while (this.s[this.i] === " ") this.i++; }
 
   readCommand(): string {
@@ -223,7 +226,7 @@ class Parser {
     while (!this.eof() && this.s[this.i] !== end) {
       if (end === undefined && this.s[this.i] === "}") { this.i++; continue; }
       // \right encerra o grupo do \left
-      if (end === "\\right" && this.s.startsWith("\\right", this.i)) break;
+      if (end === "\\right" && this.atRight()) break;
       const ch = this.s[this.i];
       if (ch === "^" || ch === "_") {
         const base = pieces.pop() ?? empty();
@@ -412,7 +415,7 @@ class Parser {
     const open = this.delim();
     const body = this.list(c, "\\right");
     let close = ".";
-    if (this.s.startsWith("\\right", this.i)) { this.i += 6; close = this.delim(); }
+    if (this.atRight()) { this.i += 6; close = this.delim(); }
     const pieces: Piece[] = [];
     const stretch = (d: string, cls: Cls): Piece | null => {
       if (d === ".") return null;

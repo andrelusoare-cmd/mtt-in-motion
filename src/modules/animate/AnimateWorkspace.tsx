@@ -106,8 +106,10 @@ export function AnimateWorkspace() {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       if (el.closest("input, textarea, select, [contenteditable]")) return;
+      // No modo aula, espaço e setas são do roteiro da aula
+      if (presenting || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === " ") { e.preventDefault(); togglePlayRef.current(); }
-      else if (!presenting && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+      else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         const t = timeRef.current;
         const starts = beats.map((b) => b.start);
         const next = e.key === "ArrowRight" ? starts.find((s) => s > t + 0.05) ?? total : [...starts].reverse().find((s) => s < t - 0.3) ?? 0;

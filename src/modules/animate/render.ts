@@ -31,6 +31,7 @@ export function frameFor(W: number, H: number, format: Format): Frame {
 }
 
 type P = [number, number];
+type Align = "center" | "left" | "right";
 
 const YELLOW = "#f4d345";
 
@@ -49,7 +50,11 @@ export function renderScene(ctx: CanvasRenderingContext2D, scene: Scene, t: numb
     if (st.shown <= 0 && !st.morph) continue;
     ctx.save();
     ctx.globalAlpha = Math.min(1, st.opacity);
-    drawObj(ctx, scene, o, st, s, f);
+    try {
+      drawObj(ctx, scene, o, st, s, f);
+    } catch {
+      // Um objeto com dados ruins não derruba a cena inteira
+    }
     ctx.restore();
   }
   if (f.format === "vertical") drawTitle(ctx, scene, f);
@@ -280,10 +285,10 @@ function drawObj(ctx: CanvasRenderingContext2D, scene: Scene, o: Obj, st: ObjSta
       if (st.morph) {
         const m = st.morph;
         const A = layoutTex(interpolate(m.fromTex, params), { text: o.text });
-        const B = layoutTex(interpolate(m.toTex, params), { text: o.text });
+        const B = layoutTex(interpolate(m.toTex, params), { text: m.toText });
         drawMorph(ctx, A, B, {
           from: origin, to: [origin[0] + m.toDx * k, origin[1] - m.toDy * k],
-          fromSize: size * k, toSize: m.toSize * k, align,
+          fromSize: size * k, toSize: m.toSize * k, align, toAlign: m.toAlign,
           fromColor: color, toColor: colorOf(m.toColor), p: m.p,
         });
         return;
@@ -461,13 +466,13 @@ export function drawTex(ctx: CanvasRenderingContext2D, L: Layout, origin: P, siz
 }
 
 interface MorphOpts {
-  from: P; to: P; fromSize: number; toSize: number; align: "center" | "left" | "right";
+  from: P; to: P; fromSize: number; toSize: number; align: Align; toAlign: Align;
   fromColor: string; toColor: string; p: number;
 }
 
 /** Transforma uma fórmula em outra: símbolos iguais deslizam para o novo lugar, os outros somem/aparecem. */
 function drawMorph(ctx: CanvasRenderingContext2D, A: Layout, B: Layout, o: MorphOpts) {
-  const ba = baseOf(A, o.from, o.fromSize, o.align), bb = baseOf(B, o.to, o.toSize, o.align);
+  const ba = baseOf(A, o.from, o.fromSize, o.align), bb = baseOf(B, o.to, o.toSize, o.toAlign);
   const ia = readingOrder(A.items), ib = readingOrder(B.items);
   const used = new Set<number>();
   const pairs: [Item, Item][] = [];
@@ -546,6 +551,7 @@ function drawCaption(ctx: CanvasRenderingContext2D, text: string, alpha: number,
   const maxW = vertical ? f.W * 0.86 : f.W * 0.8;
   const size = vertical ? f.W * 0.05 : f.k * 0.42;
   const lines = wrap(text, size, maxW);
+  if (!lines.length) return;
   const lh = size * 1.35;
   const y0 = vertical ? f.oy + 4 * f.k + size * 2.2 : f.H - f.k * 0.55 - (lines.length - 1) * lh;
   ctx.save();
@@ -562,7 +568,8 @@ function drawCaption(ctx: CanvasRenderingContext2D, text: string, alpha: number,
 
 /** Quebra o texto (com $fórmulas$) em linhas de no máximo maxW pixels. */
 function wrap(text: string, size: number, maxW: number): Layout[] {
-  const words = text.split(/(\$[^$]*\$|\s+)/g).filter((w) => w && !/^\s+$/.test(w));
+  // Palavra = trecho sem espaços; uma $fórmula$ grudada na pontuação ("$x$,") fica junto dela
+  const words = text.match(/(?:\$[^$]*\$|[^\s$]+)+/g) ?? [];
   const lines: Layout[] = [];
   let cur = "";
   for (const w of words) {

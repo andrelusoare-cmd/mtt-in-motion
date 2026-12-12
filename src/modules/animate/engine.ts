@@ -187,6 +187,8 @@ export interface Morph {
   toDy: number;
   toSize: number;
   toColor?: string;
+  toAlign: "center" | "left" | "right";
+  toText?: boolean;
   p: number;
 }
 
@@ -201,6 +203,9 @@ export interface ObjState {
   color?: string;
   /** Destaque (0 a 1): aumenta e fica amarelo. */
   flash: number;
+  /** Deslocamento deixado por um "sumir" com direção (desfeito quando o objeto volta). */
+  outDx: number;
+  outDy: number;
   tex?: string;
   morph?: Morph;
 }
@@ -211,7 +216,7 @@ export interface SceneState {
   caption: { text: string; alpha: number } | null;
 }
 
-const fresh = (o: Obj): ObjState => ({ shown: 0, how: "create", opacity: 1, dx: 0, dy: 0, flash: 0, tex: o.kind === "tex" ? o.tex : undefined });
+const fresh = (o: Obj): ObjState => ({ shown: 0, how: "create", opacity: 1, dx: 0, dy: 0, flash: 0, outDx: 0, outDy: 0, tex: o.kind === "tex" ? o.tex : undefined });
 
 /** Ponto de referência do objeto (para "mover até"), em unidades da tela. */
 export function anchorOf(scene: Scene, o: Obj, params: Record<string, number>): [number, number] {
@@ -250,7 +255,7 @@ export function stateAt(scene: Scene, t: number): SceneState {
   let start = 0;
   for (const b of scene.beats) {
     if (t < start) break;
-    if (b.caption !== undefined) caption = b.caption ? { text: b.caption, alpha: ease((t - start) / 0.5) } : null;
+    if (b.caption !== undefined) caption = b.caption.trim() ? { text: b.caption, alpha: ease((t - start) / 0.5) } : null;
     for (const a of b.play ?? []) {
       const local = t - start - (a.delay ?? 0);
       if (local < 0) continue;
@@ -275,11 +280,13 @@ function apply(scene: Scene, objs: Map<string, ObjState>, params: Record<string,
   switch (a.do) {
     case "create":
     case "write":
+      comeBack(st);
       st.shown = e;
       st.opacity = 1;
       st.how = a.do === "write" || obj.kind === "tex" ? "write" : "create";
       break;
     case "fadeIn": {
+      comeBack(st);
       st.shown = 1;
       st.how = "fade";
       st.opacity = e;
@@ -293,6 +300,8 @@ function apply(scene: Scene, objs: Map<string, ObjState>, params: Record<string,
       const [bx, by] = a.by ?? [0, 0];
       st.dx += bx * e;
       st.dy += by * e;
+      st.outDx += bx * e;
+      st.outDy += by * e;
       break;
     }
     case "move": {
@@ -311,9 +320,11 @@ function apply(scene: Scene, objs: Map<string, ObjState>, params: Record<string,
     case "indicate":
       st.flash = Math.max(st.flash, Math.sin(Math.PI * e));
       break;
-    case "color":
-      st.color = e >= 1 ? a.color : mixColor(st.color ?? obj.color ?? "branco", a.color ?? "amarelo", e);
+    case "color": {
+      const to = a.color ?? "amarelo";
+      st.color = e >= 1 ? to : mixColor(st.color ?? obj.color ?? "branco", to, e);
       break;
+    }
     case "transform": {
       if (obj.kind !== "tex") break;
       const fromTex = st.tex ?? obj.tex;
@@ -332,16 +343,24 @@ function apply(scene: Scene, objs: Map<string, ObjState>, params: Record<string,
         } else {
           st.morph = {
             fromTex, toTex: ost.tex ?? other.tex, toDx: tx + ost.dx - (fx + st.dx), toDy: ty + ost.dy - (fy + st.dy),
-            toSize: other.size ?? 0.8, toColor: ost.color ?? other.color, p: e,
+            toSize: other.size ?? 0.8, toColor: ost.color ?? other.color, toAlign: other.align ?? "center", toText: other.text, p: e,
           };
         }
       } else if (a.tex !== undefined) {
         if (e >= 1) { st.tex = a.tex; st.morph = undefined; }
-        else st.morph = { fromTex, toTex: a.tex, toDx: 0, toDy: 0, toSize: obj.size ?? 0.8, toColor: st.color ?? obj.color, p: e };
+        else st.morph = { fromTex, toTex: a.tex, toDx: 0, toDy: 0, toSize: obj.size ?? 0.8, toColor: st.color ?? obj.color, toAlign: obj.align ?? "center", toText: obj.text, p: e };
       }
       break;
     }
   }
+}
+
+/** Objeto voltando à cena: desfaz o deslocamento de um "sumir" anterior. */
+function comeBack(st: ObjState) {
+  st.dx -= st.outDx;
+  st.dy -= st.outDy;
+  st.outDx = 0;
+  st.outDy = 0;
 }
 
 /* ------------------------------------------------------------------ */
@@ -369,26 +388,67 @@ export function mixColor(a: string, b: string, t: number): string {
 /* Validação de arquivos                                               */
 /* ------------------------------------------------------------------ */
 
-const KINDS: ObjKind[] = ["axes", "graph", "tex", "dot", "line", "circle", "polygon", "area", "riemann"];
 const ANIMS: AnimKind[] = ["create", "write", "fadeIn", "fadeOut", "move", "transform", "indicate", "param", "color"];
+const RATES: Rate[] = ["smooth", "linear", "rush"];
+
+type R = Record<string, unknown>;
+const isRec = (v: unknown): v is R => !!v && typeof v === "object" && !Array.isArray(v);
+const fin = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const isNum = (v: unknown): v is Num => fin(v) || typeof v === "string";
+const isPt = (v: unknown): v is Pt => Array.isArray(v) && v.length === 2 && v.every(isNum);
+const isPair = (v: unknown): v is [number, number] => Array.isArray(v) && v.length === 2 && v.every(fin);
+const isRange = (v: unknown): v is [number, number, number] => Array.isArray(v) && v.length === 3 && v.every(fin) && v[1] > v[0];
+const optStr = (v: unknown) => (typeof v === "string" ? v : undefined);
+const optFin = (v: unknown) => (fin(v) ? v : undefined);
+
+/** Campos obrigatórios de cada tipo de objeto (o que faltar invalida só aquele objeto). */
+function validObj(o: R): boolean {
+  if (typeof o.id !== "string") return false;
+  if (o.color !== undefined && typeof o.color !== "string") return false;
+  if (o.on !== undefined && typeof o.on !== "string") return false;
+  switch (o.kind) {
+    case "axes": return isRange(o.x) && isRange(o.y) && (o.center === undefined || isPair(o.center)) && (o.size === undefined || isPair(o.size));
+    case "graph": return typeof o.expr === "string" && (o.from === undefined || isNum(o.from)) && (o.to === undefined || isNum(o.to));
+    case "tex": return typeof o.tex === "string" && (o.at === undefined || isPt(o.at)) && (o.size === undefined || fin(o.size));
+    case "dot": return isPt(o.at);
+    case "line": return isPt(o.from) && isPt(o.to);
+    case "circle": return isPt(o.center) && isNum(o.r);
+    case "polygon": return Array.isArray(o.points) && o.points.every(isPt);
+    case "area": return typeof o.expr === "string" && isNum(o.from) && isNum(o.to);
+    case "riemann": return typeof o.expr === "string" && isNum(o.from) && isNum(o.to) && isNum(o.n);
+    default: return false;
+  }
+}
+
+function cleanAnim(a: R): Anim | null {
+  if (!ANIMS.includes(a.do as AnimKind)) return null;
+  return {
+    do: a.do as AnimKind,
+    target: optStr(a.target), dur: optFin(a.dur), delay: optFin(a.delay),
+    rate: RATES.includes(a.rate as Rate) ? (a.rate as Rate) : undefined,
+    to: isPair(a.to) ? a.to : undefined, by: isPair(a.by) ? a.by : undefined,
+    tex: optStr(a.tex), into: optStr(a.into), param: optStr(a.param), value: optFin(a.value), color: optStr(a.color),
+  };
+}
 
 /** Confere a estrutura de uma cena salva. Lança Error com mensagem amigável. */
 export function loadScene(data: unknown): Scene {
   const bad = () => new Error("O arquivo não tem uma animação válida.");
-  if (!data || typeof data !== "object") throw bad();
-  const d = data as Record<string, unknown>;
-  const scene = (d.scene ?? d) as Record<string, unknown>;
+  if (!isRec(data)) throw bad();
+  const scene = isRec(data.scene) ? data.scene : data;
   if (!Array.isArray(scene.objects) || !Array.isArray(scene.beats)) throw bad();
-  const objects = scene.objects.filter((o): o is Obj =>
-    !!o && typeof o === "object" && typeof (o as Obj).id === "string" && KINDS.includes((o as Obj).kind));
-  const beats = scene.beats.filter((b): b is Beat => !!b && typeof b === "object").map((b) => ({
-    ...b,
-    play: Array.isArray(b.play) ? b.play.filter((a) => a && typeof a === "object" && ANIMS.includes(a.do)) : undefined,
+  const objects = scene.objects.filter((o): o is Obj => isRec(o) && validObj(o));
+  const beats: Beat[] = scene.beats.filter(isRec).map((b) => ({
+    play: Array.isArray(b.play) ? b.play.filter(isRec).map(cleanAnim).filter((a): a is Anim => !!a) : undefined,
+    wait: optFin(b.wait),
+    caption: optStr(b.caption),
   }));
+  const params: Record<string, number> = {};
+  if (isRec(scene.params)) for (const [k, v] of Object.entries(scene.params)) if (fin(v)) params[k] = v;
   return {
-    title: typeof scene.title === "string" ? scene.title : "Animação",
-    subtitle: typeof scene.subtitle === "string" ? scene.subtitle : undefined,
-    params: scene.params && typeof scene.params === "object" ? (scene.params as Record<string, number>) : {},
+    title: optStr(scene.title) ?? "Animação",
+    subtitle: optStr(scene.subtitle),
+    params,
     objects,
     beats,
   };

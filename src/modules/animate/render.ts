@@ -4,7 +4,7 @@
  * e y para cima. No vídeo vertical a cena ocupa a faixa do meio, com título em cima e legenda embaixo.
  */
 import {
-  BG, INK, axesById, axesToUnits, colorOf, ev, fn, interpolate, mixColor, stateAt, toUnits,
+  BG, INK, axesById, layoutState, axesToUnits, colorOf, ev, fn, interpolate, mixColor, stateAt, toUnits,
   type AxesObj, type Obj, type ObjState, type Scene, type SceneState,
 } from "./engine";
 import { cssFont, itemKey, layoutTex, readingOrder, type Item, type Layout } from "./tex";
@@ -35,8 +35,8 @@ type Align = "center" | "left" | "right";
 
 const YELLOW = "#f4d345";
 
-export function renderScene(ctx: CanvasRenderingContext2D, scene: Scene, t: number, f: Frame) {
-  const s = stateAt(scene, t);
+export function renderScene(ctx: CanvasRenderingContext2D, scene: Scene, t: number, f: Frame, opts: { layout?: boolean } = {}) {
+  const s = opts.layout ? layoutState(scene) : stateAt(scene, t);
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
@@ -66,7 +66,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, scene: Scene, t: numb
 /* Ferramentas                                                         */
 /* ------------------------------------------------------------------ */
 
-const px = (f: Frame, u: P): P => [f.ox + u[0] * f.k, f.oy - u[1] * f.k];
+export const px = (f: Frame, u: P): P => [f.ox + u[0] * f.k, f.oy - u[1] * f.k];
 
 function polyLength(pts: P[]): number {
   let L = 0;

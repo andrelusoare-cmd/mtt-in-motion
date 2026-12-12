@@ -50,7 +50,9 @@ export function normalize(input: string): string {
     .replace(/\barccos\b/g, "acos")
     .replace(/\barctg\b/g, "atan")
     .replace(/\blog\b(?!\s*\(.*,)/g, "log10")
-    .replace(/\bln\b/g, "log");
+    .replace(/\bln\b/g, "log")
+    // "x(x - 1)" é produto, não chamada de função (math.js leria x como função).
+    .replace(/\bx\s*\(/g, "x*(");
 }
 
 export function toTex(node: MathNode): string {

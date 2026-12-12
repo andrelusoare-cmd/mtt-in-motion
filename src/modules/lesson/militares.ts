@@ -41,6 +41,7 @@ import * as ITA_2005 from "./provas/ita2005";
 import * as ITA_2004 from "./provas/ita2004";
 import * as ITA_2003 from "./provas/ita2003";
 import * as ITA_2002 from "./provas/ita2002";
+import * as ITA_2001 from "./provas/ita2001";
 
 export type Exam = "ITA" | "IME" | "AFA" | "EN";
 export const EXAMS: { id: Exam; name: string }[] = [
@@ -145,6 +146,7 @@ export const SOURCES: ExamSource[] = [
   ITA_2004.SOURCE,
   ITA_2003.SOURCE,
   ITA_2002.SOURCE,
+  ITA_2001.SOURCE,
 ];
 
 export const sourceOf = (q: ExamQuestion) => SOURCES.find((s) => s.id === q.source)!;
@@ -922,6 +924,7 @@ export const QUESTIONS: ExamQuestion[] = [
   ...ITA_2004.QUESTIONS,
   ...ITA_2003.QUESTIONS,
   ...ITA_2002.QUESTIONS,
+  ...ITA_2001.QUESTIONS,
 ];
 
 /* ================================================================== */

@@ -9,7 +9,7 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import { MathTex } from "../../components/MathTex";
 import { texToText } from "../../shell/video/richText";
-import { animDur, timeline, type Anim, type AnimKind, type Beat, type Num, type Obj, type ObjKind, type Pt, type Scene } from "./engine";
+import { animDur, axesToUnits, timeline, type Anim, type AnimKind, type Beat, type Num, type Obj, type ObjKind, type Pt, type Scene } from "./engine";
 import { NAMED_COLORS } from "./tex";
 
 export type EditorTab = "objetos" | "roteiro" | "cena";
@@ -224,13 +224,28 @@ export function ObjectsPanel({ scene, setScene, selected, setSelected, autoBeat,
   const patch = (id: string, p: Partial<Obj>) =>
     setScene((s) => ({ ...s, objects: s.objects.map((o) => (o.id === id ? ({ ...o, ...p } as Obj) : o)) }));
   const remove = (id: string) =>
-    setScene((s) => ({
-      ...s,
-      objects: s.objects.filter((o) => o.id !== id).map((o) => (o.on === id ? { ...o, on: undefined } : o)),
-      beats: s.beats
-        .map((b) => ({ ...b, play: b.play?.filter((a) => a.target !== id && a.into !== id) }))
-        .filter((b) => (b.play?.length ?? 0) > 0 || b.caption !== undefined || !!b.wait),
-    }));
+    setScene((s) => {
+      const gone = new Set([id]);
+      const dead = s.objects.find((o) => o.id === id);
+      const otherAxes = s.objects.find((o) => o.kind === "axes" && o.id !== id);
+      let objects = s.objects.filter((o) => o.id !== id);
+      if (dead?.kind === "axes") {
+        objects = objects.flatMap((o): Obj[] => {
+          if (o.on !== id) return [o];
+          // Outros eixos ficam com o que era medido nestes; sem eixos, o que só existe neles sai junto
+          if (otherAxes) return [{ ...o, on: otherAxes.id }];
+          if (o.kind === "graph" || o.kind === "area" || o.kind === "riemann") { gone.add(o.id); return []; }
+          return [toScreen(s, o)];
+        });
+      }
+      const beats = s.beats.flatMap((b) => {
+        if (!b.play?.length) return [b];
+        const play = b.play.filter((a) => !gone.has(a.target ?? "") && !gone.has(a.into ?? ""));
+        // Só some o passo que ficou vazio por causa da exclusão (e não tem legenda nem pausa)
+        return play.length || b.caption !== undefined || b.wait ? [{ ...b, play }] : [];
+      });
+      return { ...s, objects, beats };
+    });
   const moveObj = (id: string, d: -1 | 1) =>
     setScene((s) => {
       const i = s.objects.findIndex((o) => o.id === id), j = i + d;
@@ -315,7 +330,7 @@ function ObjectForm({ scene, o, patch }: { scene: Scene; o: Obj; patch: (p: Part
           <Field label="x: mín, máx, passo" wide><Range3 value={o.x} onChange={(x) => patch({ x })} /></Field>
           <Field label="y: mín, máx, passo" wide><Range3 value={o.y} onChange={(y) => patch({ y })} /></Field>
           <Field label="Centro na tela"><NumPair value={o.center ?? [0, 0]} onChange={(center) => patch({ center })} /></Field>
-          <Field label="Largura e altura"><NumPair value={o.size ?? [10, 6]} onChange={(size) => patch({ size })} /></Field>
+          <Field label="Largura e altura"><NumPair value={o.size ?? [10, 6]} onChange={(size) => size[0] > 0 && size[1] > 0 && patch({ size })} /></Field>
           <Field label="Rótulos dos eixos"><div className="an-pair">
             <input className="an-input" value={o.labels?.[0] ?? ""} placeholder="x" onChange={(e) => patch({ labels: [e.target.value, o.labels?.[1] ?? ""] })} />
             <input className="an-input" value={o.labels?.[1] ?? ""} placeholder="y" onChange={(e) => patch({ labels: [o.labels?.[0] ?? "", e.target.value] })} />
@@ -598,10 +613,15 @@ export function ScenePanel({ scene, setScene }: { scene: Scene; setScene: SetSce
           <div key={k} className="an-row">
             <b className="an-param">{k} =</b>
             <NumInput numberOnly value={v} onChange={(nv) => typeof nv === "number" && setParam(k, nv)} />
-            <button className="an-icon" title="Tirar parâmetro" onClick={() => setScene((s) => {
+            <button className="an-icon" title="Tirar parâmetro (e os passos que o variam)" onClick={() => setScene((s) => {
               const p = { ...(s.params ?? {}) };
               delete p[k];
-              return { ...s, params: p };
+              const beats = s.beats.flatMap((b) => {
+                if (!b.play?.length) return [b];
+                const play = b.play.filter((a) => !(a.do === "param" && a.param === k));
+                return play.length || b.caption !== undefined || b.wait ? [{ ...b, play }] : [];
+              });
+              return { ...s, params: p, beats };
             })}><Trash2 size={13} /></button>
           </div>
         ))}
@@ -618,5 +638,20 @@ export function ScenePanel({ scene, setScene }: { scene: Scene; setScene: SetSce
 /* ------------------------------------------------------------------ */
 /* Cena vazia                                                          */
 /* ------------------------------------------------------------------ */
+
+/** Coordenadas numéricas medidas em eixos passam para unidades da tela (expressões ficam como estão). */
+function toScreen(s: Scene, o: Obj): Obj {
+  const ax = s.objects.find((x) => x.id === o.on);
+  if (!ax || ax.kind !== "axes") return { ...o, on: undefined } as Obj;
+  const conv = (p: Pt): Pt => (typeof p[0] === "number" && typeof p[1] === "number" ? axesToUnits(ax, p[0], p[1]) : p);
+  switch (o.kind) {
+    case "tex": return { ...o, on: undefined, at: o.at && conv(o.at) };
+    case "dot": return { ...o, on: undefined, at: conv(o.at) };
+    case "line": return { ...o, on: undefined, from: conv(o.from), to: conv(o.to) };
+    case "circle": return { ...o, on: undefined, center: conv(o.center), r: typeof o.r === "number" ? o.r * ((ax.size ?? [10, 6])[0] / (ax.x[1] - ax.x[0] || 1)) : o.r };
+    case "polygon": return { ...o, on: undefined, points: o.points.map(conv) };
+    default: return { ...o, on: undefined } as Obj;
+  }
+}
 
 export const EMPTY_SCENE: Scene = { title: "Minha animação", objects: [], beats: [], params: {} };

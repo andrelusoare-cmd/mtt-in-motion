@@ -12,7 +12,7 @@ import { useDocument } from "../../shell/documents";
 import { saveAs, type FileFilter } from "../../shell/fileio";
 import { ModuleActive, TopbarActions } from "../../shell/TopbarActions";
 import { useLessonMode } from "../lesson/LessonMode";
-import { axesById, axesToUnits, loadScene, timeline, toUnits, type Anim, type Obj, type Pt, type Scene } from "./engine";
+import { axesById, axesToUnits, interpolate, loadScene, timeline, toUnits, type Anim, type Obj, type Pt, type Scene } from "./engine";
 import { EXAMPLES } from "./examples";
 import { exportVideo, videoSize, type Quality } from "./export";
 import { frameFor, px, renderScene, type Format, type Frame } from "./render";
@@ -67,8 +67,13 @@ export function AnimateWorkspace() {
     future.current = [];
     sceneRef.current = next;
     setSceneRaw(next);
+    saveDraft(next);
     setHistoryTick((n) => n + 1);
   }, []);
+  // O rascunho do editor fica guardado no computador (só quando a pessoa muda algo)
+  const saveDraft = (s: Scene) => {
+    try { localStorage.setItem(DRAFT, JSON.stringify(s)); setHasDraft(true); } catch { /* sem espaço: segue sem rascunho */ }
+  };
   const replaceScene = useCallback((s: Scene) => {
     past.current = [];
     future.current = [];
@@ -83,6 +88,7 @@ export function AnimateWorkspace() {
     lastEdit.current = 0;
     sceneRef.current = p;
     setSceneRaw(p);
+    saveDraft(p);
     setHistoryTick((n) => n + 1);
   };
   const redo = () => {
@@ -92,14 +98,10 @@ export function AnimateWorkspace() {
     lastEdit.current = 0;
     sceneRef.current = f;
     setSceneRaw(f);
+    saveDraft(f);
     setHistoryTick((n) => n + 1);
   };
 
-  // O rascunho do editor fica guardado no computador
-  useEffect(() => {
-    if (mode !== "editor") return;
-    try { localStorage.setItem(DRAFT, JSON.stringify(scene)); setHasDraft(true); } catch { /* sem espaço: segue sem rascunho */ }
-  }, [scene, mode]);
   const [format, setFormat] = useState<Format>("horizontal");
   const [playing, setPlaying] = useState(false);
   const [time, setTimeState] = useState(0);
@@ -195,7 +197,8 @@ export function AnimateWorkspace() {
   const seek = (t: number) => { setLook("filme"); setTime(Math.min(total, Math.max(0, t))); };
 
   /* ---------- Arrastar objetos na prévia (montagem) ---------- */
-  const drag = useRef<{ id: string; h: number } | null>(null);
+  /** Objeto e alça sendo arrastados, e a distância entre o ponteiro e a alça (para não dar pulo). */
+  const drag = useRef<{ id: string; h: number; off: [number, number] } | null>(null);
   const frameNow = (): { f: Frame; dpr: number } | null => {
     const c = canvasRef.current;
     if (!c) return null;
@@ -209,6 +212,7 @@ export function AnimateWorkspace() {
     return [(X - fr.f.ox) / fr.f.k, (fr.f.oy - Y) / fr.f.k];
   };
   const onPointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
     if (mode !== "editor" || look !== "montagem") { togglePlay(); return; }
     const u = toUnitsAt(e), fr = frameNow();
     if (!u || !fr) return;
@@ -217,7 +221,7 @@ export function AnimateWorkspace() {
     if (!hit) { setSelected(null); return; }
     setSelected(hit.id);
     if (tab !== "objetos") setTab("objetos");
-    drag.current = { id: hit.id, h: hit.h };
+    drag.current = { id: hit.id, h: hit.h, off: [hit.at[0] - u[0], hit.at[1] - u[1]] };
     (e.target as Element).setPointerCapture(e.pointerId);
   };
   const onPointerMove = (e: React.PointerEvent) => {
@@ -225,7 +229,8 @@ export function AnimateWorkspace() {
     if (!d) return;
     const u = toUnitsAt(e);
     if (!u) return;
-    editScene((s) => ({ ...s, objects: s.objects.map((o) => (o.id === d.id ? moveHandle(s, o, d.h, u) : o)) }));
+    const to: [number, number] = [u[0] + d.off[0], u[1] + d.off[1]];
+    editScene((s) => ({ ...s, objects: s.objects.map((o) => (o.id === d.id ? moveHandle(s, o, d.h, to) : o)) }));
   };
   const onPointerUp = () => { drag.current = null; };
 
@@ -295,7 +300,8 @@ export function AnimateWorkspace() {
     serialize: () => ({ scene }),
     load: (data) => {
       const next = loadScene(data);
-      const ex = EXAMPLES.find((e) => e.scene.title === next.title);
+      const json = JSON.stringify(next);
+      const ex = EXAMPLES.find((e) => JSON.stringify(loadScene(e.scene)) === json);
       if (ex) { replaceScene(next); setExampleId(ex.id); setMode("gallery"); setTime(0); setPlaying(false); }
       else openEditor(next, "roteiro");
     },
@@ -371,7 +377,8 @@ export function AnimateWorkspace() {
             <div className="an-gallery">
               {EXAMPLES.map((ex) => (
                 <div key={ex.id} className={`an-card ${exampleId === ex.id ? "on" : ""}`} role="button" tabIndex={0}
-                  onClick={() => pick(ex.id)} onKeyDown={(e) => e.key === "Enter" && pick(ex.id)}>
+                  onClick={() => pick(ex.id)}
+                  onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pick(ex.id); } }}>
                   <span className="an-kicker">{ex.area}</span>
                   <span className="an-title">{ex.scene.title}</span>
                   {ex.scene.subtitle && <span className="an-sub">{ex.scene.subtitle}</span>}
@@ -502,7 +509,7 @@ function handles(o: Obj): { p: Pt; i: number }[] {
   return pts.map((p, i) => ({ p, i })).filter(({ p }) => typeof p[0] === "number" && typeof p[1] === "number");
 }
 
-function hitTest(scene: Scene, selected: string | null, u: [number, number], tol: number): { id: string; h: number } | null {
+function hitTest(scene: Scene, selected: string | null, u: [number, number], tol: number): { id: string; h: number; at: [number, number] } | null {
   const params = scene.params ?? {};
   const near = (o: Obj) => {
     for (const { p, i } of handles(o)) {
@@ -512,19 +519,23 @@ function hitTest(scene: Scene, selected: string | null, u: [number, number], tol
     // Fórmula: vale clicar em qualquer parte dela
     if (o.kind === "tex" && handles(o).length) {
       const q = toUnits(scene, o.on, o.at ?? [0, 0], params);
-      const L = layoutTex(o.tex, { text: o.text });
+      const L = layoutTex(interpolate(o.tex, params), { text: o.text });
       const size = o.size ?? 0.8, w = L.w * size;
       const x0 = o.align === "left" ? q[0] : o.align === "right" ? q[0] - w : q[0] - w / 2;
       if (u[0] >= x0 - tol && u[0] <= x0 + w + tol && Math.abs(u[1] - q[1]) <= ((L.h + L.d) * size) / 2 + tol) return 0;
     }
     return -1;
   };
+  const found = (o: Obj, h: number) => {
+    const hp = handles(o).find((x) => x.i === h)!.p;
+    return { id: o.id, h, at: toUnits(scene, o.on, hp, params) };
+  };
   const sel = scene.objects.find((o) => o.id === selected);
-  if (sel) { const h = near(sel); if (h >= 0) return { id: sel.id, h }; }
+  if (sel) { const h = near(sel); if (h >= 0) return found(sel, h); }
   // De cima para baixo: o último desenhado é o que está por cima
   for (const o of [...scene.objects].reverse()) {
     const h = near(o);
-    if (h >= 0) return { id: o.id, h };
+    if (h >= 0) return found(o, h);
   }
   return null;
 }
@@ -537,7 +548,8 @@ function moveHandle(scene: Scene, o: Obj, h: number, u: [number, number]): Obj {
   let p: [number, number];
   if (ax) {
     const [cx, cy] = ax.center ?? [0, 0];
-    const [w, hh] = ax.size ?? [10, 6];
+    const [w0, h0] = ax.size ?? [10, 6];
+    const w = w0 || 1, hh = h0 || 1;
     const x = ax.x[0] + ((u[0] - (cx - w / 2)) / w) * (ax.x[1] - ax.x[0]);
     const y = ax.y[0] + ((u[1] - (cy - hh / 2)) / hh) * (ax.y[1] - ax.y[0]);
     const sx = (ax.x[2] || 1) / 4, sy = (ax.y[2] || 1) / 4;
@@ -565,7 +577,7 @@ function drawHandles(ctx: CanvasRenderingContext2D, scene: Scene, selected: stri
   ctx.lineWidth = 2 * dpr;
   if (o.kind === "tex") {
     const q = px(f, toUnits(scene, o.on, o.at ?? [0, 0], params));
-    const L = layoutTex(o.tex, { text: o.text });
+    const L = layoutTex(interpolate(o.tex, params), { text: o.text });
     const size = (o.size ?? 0.8) * f.k, w = L.w * size, hgt = (L.h + L.d) * size;
     const x0 = o.align === "left" ? q[0] : o.align === "right" ? q[0] - w : q[0] - w / 2;
     ctx.setLineDash([6 * dpr, 5 * dpr]);

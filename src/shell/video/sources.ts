@@ -53,6 +53,22 @@ function paintSource(): FrameSource {
   };
 }
 
+/** O módulo se enquadra sozinho na caixa do vídeo (ex.: o Resolver, com a figura sendo desenhada). */
+function frameSource(): FrameSource {
+  const off = document.createElement("canvas");
+  return {
+    draw(ctx, box, o, doc) {
+      const bw = Math.round(box.w), bh = Math.round(box.h);
+      if (off.width !== bw || off.height !== bh) { off.width = bw; off.height = bh; }
+      const c = off.getContext("2d")!;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, bw, bh);
+      doc.paintFrame!(c, bw, bh, { style: o.style, unit: o.unit });
+      ctx.drawImage(off, box.x, box.y);
+    },
+  };
+}
+
 function canvasSource(): FrameSource {
   return {
     draw(ctx, box, o, doc) {
@@ -135,9 +151,10 @@ export const activeModuleElement = () => document.querySelector<HTMLElement>(".w
  * (o roteiro troca de módulo), então a forma de captura é decidida a cada quadro.
  */
 export function createModuleSource() {
-  const paint = paintSource(), render = canvasSource(), screen = screenSource();
+  const paint = paintSource(), render = canvasSource(), screen = screenSource(), frame = frameSource();
   return (ctx: CanvasRenderingContext2D, box: Box, o: DrawOptions, doc: DocumentHandler | null) => {
-    if (doc && !doc.unavailable && doc.paint) paint.draw(ctx, box, o, doc);
+    if (doc && !doc.unavailable && doc.paintFrame) frame.draw(ctx, box, o, doc);
+    else if (doc && !doc.unavailable && doc.paint) paint.draw(ctx, box, o, doc);
     else if (doc && !doc.unavailable && doc.renderCanvas) render.draw(ctx, box, o, doc);
     else screen.draw(ctx, box, o, doc!);
   };

@@ -2,6 +2,7 @@ import {
   ArrowLeft, ArrowRight, Box, ChartColumn, Check, ChevronLeft, ChevronRight, Dices, Eye, GraduationCap, Lightbulb, LineChart,
   ListChecks, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, Pencil, PenLine, Presentation, RefreshCw, RotateCcw, Shapes, Shuffle,
   Sparkles, Undo2, X, type LucideIcon,
+  Clapperboard,
 } from "lucide-react";
 import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MathTex } from "../../components/MathTex";
@@ -14,7 +15,7 @@ import { duplicate, getMyLesson, saveMyLesson } from "./myLessons";
 import { hasRandom, makeQuestion } from "./questions";
 import { showScene, type AnyModule, type Scene } from "./scene";
 import { splitRich } from "../../shell/video/richText";
-import { handleLessonCommands, publishLesson, type LessonCommand } from "../../shell/video/lessonBus";
+import { handleLessonCommands, publishLesson, requestVideo, type LessonCommand } from "../../shell/video/lessonBus";
 import "./lesson.css";
 
 /* ------------------------------------------------------------------ */
@@ -349,6 +350,11 @@ function LessonPlayer({ lesson, startAt }: { lesson: Lesson; startAt: number }) 
           <button className="icon-btn" title="Mostrar de novo a cena deste passo" onClick={() => { const sc = sceneFor(index); if (sc) showScene(sc); }}>
             <RotateCcw size={16} />
           </button>
+          {!presenting && (
+            <button className="icon-btn" title="Gerar vídeo vertical (Reels, Shorts) com o roteiro inteiro, passo a passo" onClick={() => requestVideo({ auto: true })}>
+              <Clapperboard size={16} />
+            </button>
+          )}
           <button className="icon-btn" title={presenting ? "Sair da apresentação (Esc)" : "Apresentar em tela cheia"} onClick={() => setPresenting(!presenting)}>
             {presenting ? <Minimize2 size={17} /> : <Presentation size={17} />}
           </button>

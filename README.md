@@ -151,9 +151,3 @@ Aba **Números complexos**, com cinco telas sobre o plano de Argand-Gauss (eixos
 Salvar, exportar imagem e o vídeo funcionam como nas outras abas. No banco de aulas (tema "Números complexos") há 3 roteiros com 7 exercícios, em `src/modules/lesson/complexLessons.ts`. As cenas são estados da aba (`{ module: "complex", snapshot: { mode, plano/ops/pot/rai/tra, view, play } }`).
 
 Código em `src/modules/complex/`: `math.ts` (contas, leitura e escrita dos números), `draw.ts` (desenho), `state.ts` (estado, exemplos e leitura de arquivos).
-
-## Licença
-
-O código do MTT in Motion está sob a licença MIT (veja [LICENSE](LICENSE)).
-
-Os enunciados das provas do ITA em `src/modules/lesson/provas/` e `src/modules/lesson/militares.ts` pertencem às instituições que aplicaram as provas e são reproduzidos com a fonte citada, para fins educacionais; a licença MIT não se aplica a eles. As figuras, dicas e resoluções foram feitas para o app.
